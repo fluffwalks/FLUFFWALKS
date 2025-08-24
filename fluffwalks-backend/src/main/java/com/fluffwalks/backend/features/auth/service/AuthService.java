@@ -1,0 +1,206 @@
+package com.fluffwalks.backend.features.auth.service;
+
+import com.fluffwalks.backend.features.auth.dto.AuthResponse;
+import com.fluffwalks.backend.features.auth.dto.LoginRequest;
+import com.fluffwalks.backend.features.auth.dto.RegisterRequest;
+import com.fluffwalks.backend.features.auth.dto.RefreshTokenRequest;
+import com.fluffwalks.backend.features.users.entity.User;
+import com.fluffwalks.backend.features.users.repository.UserRepository;
+import com.fluffwalks.backend.security.jwt.JwtService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class AuthService implements UserDetailsService {
+    
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
+    
+    @Override
+    public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
+        return userRepository.findByUsernameOrEmail(username)
+                .orElseThrow(() -> new UsernameNotFoundException("User not found with username or email: " + username));
+    }
+    
+    @Transactional
+    public AuthResponse register(RegisterRequest request) {
+        try {
+            log.info("Starting user registration for email: {}", request.getEmail());
+            
+            // Validate password confirmation
+            if (!request.getPassword().equals(request.getConfirmPassword())) {
+                log.warn("Password mismatch for email: {}", request.getEmail());
+                throw new IllegalArgumentException("Passwords do not match");
+            }
+            
+            log.info("Password validation passed for email: {}", request.getEmail());
+            
+            // Check if user already exists
+            if (userRepository.existsByEmail(request.getEmail())) {
+                log.warn("Email already registered: {}", request.getEmail());
+                throw new IllegalArgumentException("Email already registered");
+            }
+            
+            if (userRepository.existsByUsername(request.getUsername())) {
+                log.warn("Username already taken: {}", request.getUsername());
+                throw new IllegalArgumentException("Username already taken");
+            }
+            
+            log.info("User existence checks passed for email: {}", request.getEmail());
+            
+            // Validate role
+            User.UserRole role;
+            try {
+                role = User.UserRole.valueOf(request.getRole().toUpperCase());
+                log.info("Role validation passed: {}", role);
+            } catch (IllegalArgumentException e) {
+                log.warn("Invalid role for email {}: {}", request.getEmail(), request.getRole());
+                throw new IllegalArgumentException("Invalid user role: " + request.getRole());
+            }
+            
+            log.info("Creating user entity for email: {}", request.getEmail());
+            
+            // Create new user
+            User user = User.builder()
+                    .username(request.getUsername())
+                    .email(request.getEmail())
+                    .password(passwordEncoder.encode(request.getPassword()))
+                    .firstName(request.getFirstName())
+                    .lastName(request.getLastName())
+                    .role(role)
+                    .phoneNumber(request.getPhoneNumber())
+                    .isActive(true)
+                    .isEmailVerified(false)
+                    .createdAt(LocalDateTime.now())
+                    .updatedAt(LocalDateTime.now())
+                    .build();
+            
+            log.info("User entity built successfully for email: {}", request.getEmail());
+            
+            User savedUser = userRepository.save(user);
+            log.info("User saved to database successfully: {}", savedUser.getUsername());
+            
+            // Generate tokens
+            log.info("Generating JWT tokens for user: {}", savedUser.getUsername());
+            String accessToken = jwtService.generateAccessToken(savedUser);
+            String refreshToken = jwtService.generateRefreshToken(savedUser);
+            log.info("JWT tokens generated successfully for user: {}", savedUser.getUsername());
+            
+            return buildAuthResponse(accessToken, refreshToken, savedUser);
+            
+        } catch (Exception e) {
+            log.error("Error during user registration for email {}: {}", request.getEmail(), e.getMessage(), e);
+            throw e;
+        }
+    }
+    
+    public AuthResponse login(LoginRequest request) {
+        try {
+            // Load user details
+            UserDetails userDetails = loadUserByUsername(request.getEmail());
+            User user = (User) userDetails;
+            
+            // Check if account is active
+            if (!user.getIsActive()) {
+                throw new BadCredentialsException("Account is deactivated");
+            }
+            
+            // Verify password manually
+            if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+                log.warn("Failed login attempt for email: {}", request.getEmail());
+                throw new BadCredentialsException("Invalid email or password");
+            }
+            
+            // Generate tokens
+            String accessToken = jwtService.generateAccessToken(userDetails);
+            String refreshToken = jwtService.generateRefreshToken(userDetails);
+            
+            log.info("User logged in successfully: {}", user.getUsername());
+            
+            return buildAuthResponse(accessToken, refreshToken, user);
+            
+        } catch (UsernameNotFoundException e) {
+            log.warn("Failed login attempt for email: {}", request.getEmail());
+            throw new BadCredentialsException("Invalid email or password");
+        }
+    }
+    
+    public AuthResponse refreshToken(RefreshTokenRequest request) {
+        try {
+            // Extract username from refresh token
+            String username = jwtService.extractUsername(request.getRefreshToken());
+            
+            if (username == null) {
+                throw new IllegalArgumentException("Invalid refresh token");
+            }
+            
+            // Load user details
+            UserDetails userDetails = loadUserByUsername(username);
+            
+            // Validate refresh token
+            if (!jwtService.isTokenValid(request.getRefreshToken(), userDetails)) {
+                throw new IllegalArgumentException("Invalid or expired refresh token");
+            }
+            
+            // Generate new tokens
+            String newAccessToken = jwtService.generateAccessToken(userDetails);
+            String newRefreshToken = jwtService.generateRefreshToken(userDetails);
+            
+            User user = (User) userDetails;
+            log.info("Token refreshed for user: {}", user.getUsername());
+            
+            return buildAuthResponse(newAccessToken, newRefreshToken, user);
+            
+        } catch (Exception e) {
+            log.error("Error refreshing token: {}", e.getMessage());
+            throw new IllegalArgumentException("Failed to refresh token");
+        }
+    }
+    
+    private AuthResponse buildAuthResponse(String accessToken, String refreshToken, User user) {
+        log.info("=== BUILDING AUTH RESPONSE ===");
+        log.info("Access Token: {}", accessToken != null ? accessToken.substring(0, Math.min(accessToken.length(), 20)) + "..." : "NULL");
+        log.info("Refresh Token: {}", refreshToken != null ? refreshToken.substring(0, Math.min(refreshToken.length(), 20)) + "..." : "NULL");
+        log.info("User: {}", user.getUsername());
+        log.info("=============================");
+        
+        return AuthResponse.builder()
+                .accessToken(accessToken)
+                .refreshToken(refreshToken)
+                .tokenType("Bearer")
+                .expiresIn(jwtService.getAccessTokenExpiration())
+                .user(AuthResponse.UserInfo.builder()
+                        .id(user.getId())
+                        .username(user.getUsername())
+                        .email(user.getEmail())
+                        .firstName(user.getFirstName())
+                        .lastName(user.getLastName())
+                        .role(user.getRole().name())
+                        .phoneNumber(user.getPhoneNumber())
+                        .profileImageUrl(user.getProfileImageUrl())
+                        .isEmailVerified(user.getIsEmailVerified())
+                        .build())
+                .build();
+    }
+    
+    public void logout(String username) {
+        // In a production environment, you might want to:
+        // 1. Add the token to a blacklist
+        // 2. Store refresh tokens in Redis with expiration
+        // 3. Implement proper token revocation
+        
+        log.info("User logged out: {}", username);
+    }
+}

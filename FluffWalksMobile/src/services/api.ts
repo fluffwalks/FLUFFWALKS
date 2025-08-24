@@ -1,0 +1,269 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+const API_BASE_URL = 'http://192.168.1.6:8080/api';
+
+// Token storage keys
+const ACCESS_TOKEN_KEY = '@FluffWalks:accessToken';
+const REFRESH_TOKEN_KEY = '@FluffWalks:refreshToken';
+const USER_INFO_KEY = '@FluffWalks:userInfo';
+
+export interface UserInfo {
+  id: number;
+  username: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  role: string;
+  phoneNumber?: string;
+  profileImageUrl?: string;
+  isEmailVerified: boolean;
+}
+
+export interface AuthResponse {
+  accessToken: string;
+  refreshToken: string;
+  tokenType: string;
+  expiresIn: number;
+  user: UserInfo;
+}
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+  rememberMe?: boolean;
+}
+
+export interface RegisterRequest {
+  firstName: string;
+  lastName: string;
+  email: string;
+  username: string;
+  password: string;
+  confirmPassword: string;
+  role: string;
+  phoneNumber?: string;
+}
+
+class ApiService {
+  private accessToken: string | null = null;
+  private refreshToken: string | null = null;
+
+  constructor() {
+    this.loadTokens();
+  }
+
+  private async loadTokens() {
+    try {
+      this.accessToken = await AsyncStorage.getItem(ACCESS_TOKEN_KEY);
+      this.refreshToken = await AsyncStorage.getItem(REFRESH_TOKEN_KEY);
+    } catch (error) {
+      console.error('Error loading tokens:', error);
+    }
+  }
+
+  private async saveTokens(accessToken: string, refreshToken: string) {
+    try {
+      await AsyncStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
+      await AsyncStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
+      this.accessToken = accessToken;
+      this.refreshToken = refreshToken;
+    } catch (error) {
+      console.error('Error saving tokens:', error);
+    }
+  }
+
+  private async clearTokens() {
+    try {
+      await AsyncStorage.removeItem(ACCESS_TOKEN_KEY);
+      await AsyncStorage.removeItem(REFRESH_TOKEN_KEY);
+      await AsyncStorage.removeItem(USER_INFO_KEY);
+      this.accessToken = null;
+      this.refreshToken = null;
+    } catch (error) {
+      console.error('Error clearing tokens:', error);
+    }
+  }
+
+  private getHeaders(includeAuth: boolean = true): Record<string, string> {
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+    };
+
+    if (includeAuth && this.accessToken) {
+      headers['Authorization'] = `Bearer ${this.accessToken}`;
+    }
+
+    return headers;
+  }
+
+  private async makeRequest<T>(
+    endpoint: string,
+    options: RequestInit = {},
+    includeAuth: boolean = true
+  ): Promise<T> {
+    const url = `${API_BASE_URL}${endpoint}`;
+    const headers = this.getHeaders(includeAuth);
+
+    const config: RequestInit = {
+      ...options,
+      headers: {
+        ...headers,
+        ...options.headers,
+      },
+    };
+
+    try {
+      const response = await fetch(url, config);
+
+      if (response.status === 401 && includeAuth) {
+        // Token expired, try to refresh
+        const refreshed = await this.refreshAccessToken();
+        if (refreshed) {
+          // Retry the request with new token
+          const newHeaders = this.getHeaders(true);
+          const retryConfig: RequestInit = {
+            ...options,
+            headers: {
+              ...newHeaders,
+              ...options.headers,
+            },
+          };
+          const retryResponse = await fetch(url, retryConfig);
+          return this.handleResponse<T>(retryResponse);
+        }
+      }
+
+      return this.handleResponse<T>(response);
+    } catch (error) {
+      console.error('API request failed:', error);
+      throw new Error('Network request failed');
+    }
+  }
+
+  private async handleResponse<T>(response: Response): Promise<T> {
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.message || `HTTP ${response.status}`);
+    }
+
+    return response.json();
+  }
+
+  private async refreshAccessToken(): Promise<boolean> {
+    if (!this.refreshToken) {
+      return false;
+    }
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ refreshToken: this.refreshToken }),
+      });
+
+      if (response.ok) {
+        const data: AuthResponse = await response.json();
+        await this.saveTokens(data.accessToken, data.refreshToken);
+        return true;
+      }
+    } catch (error) {
+      console.error('Token refresh failed:', error);
+    }
+
+    // Refresh failed, clear tokens
+    await this.clearTokens();
+    return false;
+  }
+
+  // Authentication methods
+  async login(credentials: LoginRequest): Promise<AuthResponse> {
+    const response = await this.makeRequest<AuthResponse>(
+      '/auth/login',
+      {
+        method: 'POST',
+        body: JSON.stringify(credentials),
+      },
+      false
+    );
+
+    await this.saveTokens(response.accessToken, response.refreshToken);
+    await AsyncStorage.setItem(USER_INFO_KEY, JSON.stringify(response.user));
+
+    return response;
+  }
+
+  async register(userData: RegisterRequest): Promise<AuthResponse> {
+    const response = await this.makeRequest<AuthResponse>(
+      '/auth/register',
+      {
+        method: 'POST',
+        body: JSON.stringify(userData),
+      },
+      false
+    );
+
+    await this.saveTokens(response.accessToken, response.refreshToken);
+    await AsyncStorage.setItem(USER_INFO_KEY, JSON.stringify(response.user));
+
+    return response;
+  }
+
+  async logout(): Promise<void> {
+    try {
+      await this.makeRequest('/auth/logout', { method: 'POST' });
+    } catch (error) {
+      console.error('Logout request failed:', error);
+    } finally {
+      await this.clearTokens();
+    }
+  }
+
+  async getCurrentUser(): Promise<UserInfo | null> {
+    try {
+      const response = await this.makeRequest<{ username: string; authenticated: boolean }>(
+        '/auth/me'
+      );
+      
+      if (response.authenticated) {
+        const userInfo = await AsyncStorage.getItem(USER_INFO_KEY);
+        return userInfo ? JSON.parse(userInfo) : null;
+      }
+    } catch (error) {
+      console.error('Failed to get current user:', error);
+    }
+    
+    return null;
+  }
+
+  async isAuthenticated(): Promise<boolean> {
+    return this.accessToken !== null;
+  }
+
+  // Generic API methods
+  async get<T>(endpoint: string): Promise<T> {
+    return this.makeRequest<T>(endpoint, { method: 'GET' });
+  }
+
+  async post<T>(endpoint: string, data: any): Promise<T> {
+    return this.makeRequest<T>(endpoint, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async put<T>(endpoint: string, data: any): Promise<T> {
+    return this.makeRequest<T>(endpoint, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async delete<T>(endpoint: string): Promise<T> {
+    return this.makeRequest<T>(endpoint, { method: 'DELETE' });
+  }
+}
+
+export const apiService = new ApiService();
+export default apiService;
