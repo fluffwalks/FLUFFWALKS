@@ -1,6 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet, Animated, Dimensions } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { StackNavigationProp } from '@react-navigation/stack';
 import LottieView from 'lottie-react-native';
+import { RootStackParamList } from '../../navigation/AppNavigator';
 
 const { width, height } = Dimensions.get('window');
 
@@ -61,7 +64,10 @@ const colors = {
   }
 };
 
-const FluffWalksSplash = ({ onFinish }: { onFinish?: () => void }) => {
+type SplashScreenNavigationProp = StackNavigationProp<RootStackParamList, 'Splash'>;
+
+const FluffWalksSplash = () => {
+  const navigation = useNavigation<SplashScreenNavigationProp>();
   const lottieRef = useRef<LottieView>(null);
   const [showLogo, setShowLogo] = useState(false);
   const fadeAnim = useRef(new Animated.Value(0)).current;
@@ -97,9 +103,9 @@ const FluffWalksSplash = ({ onFinish }: { onFinish?: () => void }) => {
         duration: 800,
         useNativeDriver: true,
       }).start(() => {
-        // Wait a bit then call onFinish
+        // Wait a bit then navigate to RoleSelection
         setTimeout(() => {
-          onFinish && onFinish();
+          navigation.navigate('RoleSelection');
         }, 1500);
       });
     });

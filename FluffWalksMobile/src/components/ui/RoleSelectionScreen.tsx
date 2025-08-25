@@ -1,5 +1,9 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Dimensions, ScrollView } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { StackNavigationProp } from '@react-navigation/stack';
+import { RootStackParamList } from '../../navigation/AppNavigator';
+import roleStorage from '../../utils/roleStorage';
 
 const { width, height } = Dimensions.get('window');
 
@@ -60,11 +64,21 @@ const colors = {
   }
 };
 
-interface RoleSelectionScreenProps {
-  onRoleSelect: (role: 'owner' | 'walker') => void;
-}
+type RoleSelectionScreenNavigationProp = StackNavigationProp<RootStackParamList, 'RoleSelection'>;
 
-const RoleSelectionScreen: React.FC<RoleSelectionScreenProps> = ({ onRoleSelect }) => {
+const RoleSelectionScreen: React.FC = () => {
+  const navigation = useNavigation<RoleSelectionScreenNavigationProp>();
+
+  const handleRoleSelect = async (role: 'owner' | 'walker') => {
+    try {
+      await roleStorage.saveRole(role);
+      navigation.navigate('Auth', { selectedRole: role });
+    } catch (error) {
+      console.error('Error saving role:', error);
+      // Still navigate even if storage fails
+      navigation.navigate('Auth', { selectedRole: role });
+    }
+  };
   return (
     <ScrollView 
       style={styles.container}
@@ -91,7 +105,7 @@ const RoleSelectionScreen: React.FC<RoleSelectionScreenProps> = ({ onRoleSelect 
         {/* Pet Owner Card */}
         <TouchableOpacity 
           style={[styles.roleCard, styles.ownerCard]} 
-          onPress={() => onRoleSelect('owner')}
+          onPress={() => handleRoleSelect('owner')}
           activeOpacity={0.95}
         >
           <View style={styles.cardHeader}>
@@ -114,7 +128,7 @@ const RoleSelectionScreen: React.FC<RoleSelectionScreenProps> = ({ onRoleSelect 
         {/* Pet Walker Card */}
         <TouchableOpacity 
           style={[styles.roleCard, styles.walkerCard]} 
-          onPress={() => onRoleSelect('walker')}
+          onPress={() => handleRoleSelect('walker')}
           activeOpacity={0.95}
         >
           <View style={styles.cardHeader}>

@@ -10,7 +10,10 @@ import {
   Animated,
   Alert,
 } from 'react-native';
+import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
+import { StackNavigationProp } from '@react-navigation/stack';
 import apiService, { LoginRequest, RegisterRequest } from '../../services/api';
+import { RootStackParamList } from '../../navigation/AppNavigator';
 
 const { width, height } = Dimensions.get('window');
 
@@ -73,12 +76,13 @@ const colors = {
   }
 };
 
-interface AuthScreenProps {
-  onAuthSuccess: (role: 'owner' | 'walker') => void;
-  selectedRole: 'owner' | 'walker';
-}
+type AuthScreenNavigationProp = StackNavigationProp<RootStackParamList, 'Auth'>;
+type AuthScreenRouteProp = RouteProp<RootStackParamList, 'Auth'>;
 
-const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthSuccess, selectedRole }) => {
+const AuthScreen: React.FC = () => {
+  const navigation = useNavigation<AuthScreenNavigationProp>();
+  const route = useRoute<AuthScreenRouteProp>();
+  const { selectedRole } = route.params;
   const [isLogin, setIsLogin] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -222,7 +226,7 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthSuccess, selectedRole }) 
         
         await apiService.login(loginRequest);
         Alert.alert('Success', 'Login successful!');
-        onAuthSuccess(selectedRole);
+        navigation.navigate('Main', { selectedRole });
       } else {
         // Register
         const registerRequest: RegisterRequest = {
@@ -242,7 +246,7 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthSuccess, selectedRole }) 
         
         await apiService.register(registerRequest);
         Alert.alert('Success', 'Registration successful!');
-        onAuthSuccess(selectedRole);
+        navigation.navigate('Main', { selectedRole });
       }
     } catch (error: any) {
       Alert.alert('Error', error.message || 'Authentication failed');
