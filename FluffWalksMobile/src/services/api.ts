@@ -1,6 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-
-const API_BASE_URL = 'http://192.168.1.6:8080/api';
+import { API_BASE_URL, getApiConfig } from '../config/api';
 
 // Token storage keys
 const ACCESS_TOKEN_KEY = '@FluffWalks:accessToken';
@@ -101,10 +100,11 @@ class ApiService {
     options: RequestInit = {},
     includeAuth: boolean = true
   ): Promise<T> {
+    const config = getApiConfig();
     const url = `${API_BASE_URL}${endpoint}`;
     const headers = this.getHeaders(includeAuth);
 
-    const config: RequestInit = {
+    const requestConfig: RequestInit = {
       ...options,
       headers: {
         ...headers,
@@ -112,32 +112,52 @@ class ApiService {
       },
     };
 
-    try {
-      const response = await fetch(url, config);
+    // Add timeout using AbortController
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), config.timeout);
+    requestConfig.signal = controller.signal;
 
-      if (response.status === 401 && includeAuth) {
-        // Token expired, try to refresh
-        const refreshed = await this.refreshAccessToken();
-        if (refreshed) {
-          // Retry the request with new token
-          const newHeaders = this.getHeaders(true);
-          const retryConfig: RequestInit = {
-            ...options,
-            headers: {
-              ...newHeaders,
-              ...options.headers,
-            },
-          };
-          const retryResponse = await fetch(url, retryConfig);
-          return this.handleResponse<T>(retryResponse);
+    let lastError: Error | null = null;
+
+    for (let attempt = 1; attempt <= config.retryAttempts; attempt++) {
+      try {
+        const response = await fetch(url, requestConfig);
+        clearTimeout(timeoutId);
+
+        if (response.status === 401 && includeAuth) {
+          // Token expired, try to refresh
+          const refreshed = await this.refreshAccessToken();
+          if (refreshed) {
+            // Retry the request with new token
+            const newHeaders = this.getHeaders(true);
+            const retryConfig: RequestInit = {
+              ...options,
+              headers: {
+                ...newHeaders,
+                ...options.headers,
+              },
+              signal: controller.signal,
+            };
+            const retryResponse = await fetch(url, retryConfig);
+            return this.handleResponse<T>(retryResponse);
+          }
+        }
+
+        return this.handleResponse<T>(response);
+      } catch (error) {
+        lastError = error as Error;
+        console.warn(`API request attempt ${attempt} failed:`, error);
+        
+        if (attempt < config.retryAttempts) {
+          // Wait before retrying (exponential backoff)
+          await new Promise(resolve => setTimeout(resolve, Math.pow(2, attempt) * 1000));
         }
       }
-
-      return this.handleResponse<T>(response);
-    } catch (error) {
-      console.error('API request failed:', error);
-      throw new Error('Network request failed');
     }
+
+    clearTimeout(timeoutId);
+    console.error('All API request attempts failed:', lastError);
+    throw new Error('Network request failed');
   }
 
   private async handleResponse<T>(response: Response): Promise<T> {
