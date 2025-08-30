@@ -11,7 +11,8 @@ import java.util.List;
 import java.util.Optional;
 
 @Repository
-interface PetRepository extends JpaRepository<Pet, Long> {}
+interface PetRepository extends JpaRepository<Pet, Long> {
+}
 
 @RestController
 @RequestMapping("/api/pets")
@@ -29,4 +30,4 @@ public class PetController {
         Optional<Pet> pet = petRepository.findById(id);
         return pet.map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.notFound().build());
     }
-} 
+}

@@ -11,7 +11,8 @@ import java.util.List;
 import java.util.Optional;
 
 @Repository
-interface PaymentRepository extends JpaRepository<Payment, Long> {}
+interface PaymentRepository extends JpaRepository<Payment, Long> {
+}
 
 @RestController
 @RequestMapping("/api/payments")
@@ -29,4 +30,4 @@ public class PaymentController {
         Optional<Payment> payment = paymentRepository.findById(id);
         return payment.map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.notFound().build());
     }
-} 
+}

@@ -11,7 +11,8 @@ import java.util.List;
 import java.util.Optional;
 
 @Repository
-interface WalkRepository extends JpaRepository<Walk, Long> {}
+interface WalkRepository extends JpaRepository<Walk, Long> {
+}
 
 @RestController
 @RequestMapping("/api/walks")
@@ -29,4 +30,4 @@ public class WalkController {
         Optional<Walk> walk = walkRepository.findById(id);
         return walk.map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.notFound().build());
     }
-} 
+}

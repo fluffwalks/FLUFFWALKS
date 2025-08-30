@@ -4,6 +4,7 @@ import com.fluffwalks.backend.features.auth.dto.AuthResponse;
 import com.fluffwalks.backend.features.auth.dto.LoginRequest;
 import com.fluffwalks.backend.features.auth.dto.RegisterRequest;
 import com.fluffwalks.backend.features.auth.dto.RefreshTokenRequest;
+import com.fluffwalks.backend.features.auth.dto.ChangePasswordRequest;
 import com.fluffwalks.backend.features.auth.service.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -20,39 +21,40 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
 @RestController
-@RequestMapping("/auth")  // Changed to match mobile app calls
+@RequestMapping("/auth") // Changed to match mobile app calls
 @RequiredArgsConstructor
 @Slf4j
 public class AuthController {
-    
+
     private final AuthService authService;
-    
+
     // Rate limiting for auth endpoints
     private final ConcurrentHashMap<String, AtomicInteger> authAttempts = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, Long> authBlockedIPs = new ConcurrentHashMap<>();
-    
+
     private static final int MAX_AUTH_ATTEMPTS = 3;
     private static final long AUTH_BLOCK_DURATION_MS = 30 * 60 * 1000; // 30 minutes
-    
+
     @PostMapping("/register")
-    public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request, HttpServletRequest httpRequest) {
+    public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request,
+            HttpServletRequest httpRequest) {
         String clientIP = getClientIP(httpRequest);
-        
+
         // Check rate limiting
         if (isAuthBlocked(clientIP)) {
             log.warn("Rate limited registration attempt from IP: {}", clientIP);
             return ResponseEntity.status(429).body(null);
         }
-        
+
         log.info("User registration attempt for email: {} from IP: {}", request.getEmail(), clientIP);
-        
+
         try {
             AuthResponse response = authService.register(request);
             log.info("User registration successful for email: {}", request.getEmail());
-            
+
             // Reset rate limiting on success
             resetAuthAttempts(clientIP);
-            
+
             return ResponseEntity.ok(response);
         } catch (Exception e) {
             // Increment rate limiting on failure
@@ -60,7 +62,7 @@ public class AuthController {
             throw e;
         }
     }
-    
+
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
         try {
@@ -72,7 +74,7 @@ public class AuthController {
             throw e;
         }
     }
-    
+
     @PostMapping("/refresh")
     public ResponseEntity<AuthResponse> refreshToken(@Valid @RequestBody RefreshTokenRequest request) {
         try {
@@ -84,7 +86,7 @@ public class AuthController {
             throw e;
         }
     }
-    
+
     @PostMapping("/logout")
     public ResponseEntity<Map<String, String>> logout(Authentication authentication) {
         if (authentication != null && authentication.isAuthenticated()) {
@@ -92,28 +94,77 @@ public class AuthController {
             authService.logout(username);
             log.info("User logout successful: {}", username);
         }
-        
+
         Map<String, String> response = new HashMap<>();
         response.put("message", "Logout successful");
         return ResponseEntity.ok(response);
     }
-    
+
+    @PostMapping("/change-password")
+    public ResponseEntity<Map<String, Object>> changePassword(
+            @RequestBody ChangePasswordRequest request,
+            Authentication authentication,
+            HttpServletRequest httpRequest) {
+
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+
+        String username = authentication.getName();
+
+        try {
+            log.info("Change password request received for user: {}", username);
+            log.info("Content-Type: {}", httpRequest.getContentType());
+
+            // Read the raw request body
+            try {
+                String rawBody = httpRequest.getReader().lines().collect(java.util.stream.Collectors.joining());
+                log.info("Raw request body: {}", rawBody);
+            } catch (Exception e) {
+                log.warn("Could not read raw request body: {}", e.getMessage());
+            }
+
+            log.info("Request data: currentPassword={}, newPassword={}, confirmPassword={}",
+                    request.getCurrentPassword() != null ? "***" : "null",
+                    request.getNewPassword() != null ? "***" : "null",
+                    request.getConfirmPassword() != null ? "***" : "null");
+            log.info("Request object: {}", request);
+
+            authService.changePassword(username, request);
+
+            Map<String, Object> response = new HashMap<>();
+            response.put("message", "Password changed successfully");
+            log.info("Password change successful for user: {}", username);
+
+            return ResponseEntity.ok(response);
+
+        } catch (Exception e) {
+            log.error("Password change failed for user {}: {}", username, e.getMessage(), e);
+
+            Map<String, Object> response = new HashMap<>();
+            response.put("error", e.getMessage());
+            response.put("details", e.getClass().getSimpleName());
+
+            return ResponseEntity.badRequest().body(response);
+        }
+    }
+
     @GetMapping("/me")
     public ResponseEntity<Map<String, Object>> getCurrentUser(Authentication authentication) {
         if (authentication == null || !authentication.isAuthenticated()) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
-        
+
         // Return current user information
         Map<String, Object> response = new HashMap<>();
         response.put("username", authentication.getName());
         response.put("authenticated", true);
         response.put("authorities", authentication.getAuthorities());
         response.put("timestamp", java.time.LocalDateTime.now().toString());
-        
+
         return ResponseEntity.ok(response);
     }
-    
+
     @GetMapping("/health")
     public ResponseEntity<Map<String, String>> health() {
         Map<String, String> response = new HashMap<>();
@@ -122,7 +173,17 @@ public class AuthController {
         response.put("timestamp", java.time.LocalDateTime.now().toString());
         return ResponseEntity.ok(response);
     }
-    
+
+    @PostMapping("/test-json")
+    public ResponseEntity<Map<String, Object>> testJson(@RequestBody ChangePasswordRequest request) {
+        Map<String, Object> response = new HashMap<>();
+        response.put("received", true);
+        response.put("currentPassword", request.getCurrentPassword() != null ? "***" : "null");
+        response.put("newPassword", request.getNewPassword() != null ? "***" : "null");
+        response.put("confirmPassword", request.getConfirmPassword() != null ? "***" : "null");
+        return ResponseEntity.ok(response);
+    }
+
     // Rate limiting helper methods
     private String getClientIP(HttpServletRequest request) {
         String xForwardedFor = request.getHeader("X-Forwarded-For");
@@ -131,7 +192,7 @@ public class AuthController {
         }
         return request.getRemoteAddr();
     }
-    
+
     private boolean isAuthBlocked(String clientIP) {
         Long blockedUntil = authBlockedIPs.get(clientIP);
         if (blockedUntil != null && System.currentTimeMillis() < blockedUntil) {
@@ -143,20 +204,20 @@ public class AuthController {
         }
         return false;
     }
-    
+
     private void incrementAuthAttempts(String clientIP) {
         AtomicInteger attempts = authAttempts.computeIfAbsent(clientIP, k -> new AtomicInteger(0));
         int currentAttempts = attempts.incrementAndGet();
-        
+
         if (currentAttempts >= MAX_AUTH_ATTEMPTS) {
             long blockUntil = System.currentTimeMillis() + AUTH_BLOCK_DURATION_MS;
             authBlockedIPs.put(clientIP, blockUntil);
             authAttempts.remove(clientIP);
-            log.warn("IP {} blocked for {} minutes due to {} failed auth attempts", 
+            log.warn("IP {} blocked for {} minutes due to {} failed auth attempts",
                     clientIP, AUTH_BLOCK_DURATION_MS / (60 * 1000), currentAttempts);
         }
     }
-    
+
     private void resetAuthAttempts(String clientIP) {
         authAttempts.remove(clientIP);
     }

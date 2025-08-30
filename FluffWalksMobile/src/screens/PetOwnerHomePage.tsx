@@ -214,7 +214,7 @@ const FluffWalksHomePage = () => {
               </TouchableOpacity>
 
               {/* User Avatar */}
-              <TouchableOpacity style={[styles.userAvatar, { backgroundColor: colors.secondaryAccent }]}>
+              <TouchableOpacity style={[styles.userAvatar, { backgroundColor: colors.secondaryAccent }]} onPress={() => navigation.navigate('ProfileBlank' as never)}> 
                 <Text style={styles.userAvatarText}>{user.avatar}</Text>
               </TouchableOpacity>
 

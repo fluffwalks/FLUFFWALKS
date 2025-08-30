@@ -16,6 +16,8 @@ export interface UserInfo {
   phoneNumber?: string;
   profileImageUrl?: string;
   isEmailVerified: boolean;
+  location?: string;
+  gender?: string;
 }
 
 export interface AuthResponse {
@@ -41,6 +43,18 @@ export interface RegisterRequest {
   confirmPassword: string;
   role: string;
   phoneNumber?: string;
+}
+
+export interface UpdateProfileRequest {
+  phoneNumber?: string;
+  gender?: string;
+  address?: string;
+}
+
+export interface ChangePasswordRequest {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
 }
 
 class ApiService {
@@ -163,7 +177,29 @@ class ApiService {
   private async handleResponse<T>(response: Response): Promise<T> {
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.message || `HTTP ${response.status}`);
+      console.log('Error response data:', errorData);
+      
+      // Handle structured error response from backend
+      let errorMessage = `HTTP ${response.status}`;
+      
+      if (errorData.message) {
+        errorMessage = errorData.message;
+      } else if (errorData.error) {
+        errorMessage = errorData.error;
+      } else if (errorData.errors) {
+        errorMessage = errorData.errors;
+      }
+      
+      // If it's a validation error with details, extract the first validation error
+      if (errorData.details && typeof errorData.details === 'object') {
+        const details = errorData.details as Record<string, any>;
+        const firstError = Object.values(details)[0];
+        if (firstError) {
+          errorMessage = String(firstError);
+        }
+      }
+      
+      throw new Error(errorMessage);
     }
 
     return response.json();
@@ -242,19 +278,45 @@ class ApiService {
 
   async getCurrentUser(): Promise<UserInfo | null> {
     try {
-      const response = await this.makeRequest<{ username: string; authenticated: boolean }>(
-        '/auth/me'
-      );
-      
-      if (response.authenticated) {
-        const userInfo = await AsyncStorage.getItem(USER_INFO_KEY);
-        return userInfo ? JSON.parse(userInfo) : null;
-      }
+      // Fetch profile from dedicated endpoint
+      const profile = await this.makeRequest<UserInfo>('/profile/me');
+      await AsyncStorage.setItem(USER_INFO_KEY, JSON.stringify(profile));
+      return profile;
     } catch (error) {
       console.error('Failed to get current user:', error);
     }
     
     return null;
+  }
+
+  async updateProfile(profileData: UpdateProfileRequest): Promise<UserInfo> {
+    const response = await this.makeRequest<UserInfo>(
+      '/profile/me',
+      {
+        method: 'PATCH',
+        body: JSON.stringify(profileData),
+      }
+    );
+
+    await AsyncStorage.setItem(USER_INFO_KEY, JSON.stringify(response));
+    return response;
+  }
+
+  async changePassword(passwordData: ChangePasswordRequest): Promise<void> {
+    console.log('Sending change password request:', passwordData);
+    console.log('Request body JSON:', JSON.stringify(passwordData));
+    
+    const requestBody = JSON.stringify(passwordData);
+    console.log('Request body length:', requestBody.length);
+    console.log('Request body type:', typeof requestBody);
+    
+    await this.makeRequest<void>(
+      '/auth/change-password',
+      {
+        method: 'POST',
+        body: requestBody,
+      }
+    );
   }
 
   async isAuthenticated(): Promise<boolean> {

@@ -10,6 +10,8 @@ import RoleSelectionScreen from '../components/ui/RoleSelectionScreen';
 import AuthScreen from '../components/ui/AuthScreen';
 import PetOwnerHomePage from '../screens/PetOwnerHomePage';
 import PlaceholderScreen from '../screens/PlaceholderScreen';
+import ProfileBlank from '../screens/ProfileBlank';
+import ChangePasswordScreen from '../screens/ChangePasswordScreen';
 
 // Import types
 import { UserRole } from '../utils/roleStorage';
@@ -20,6 +22,8 @@ export type RootStackParamList = {
   RoleSelection: undefined;
   Auth: { selectedRole: UserRole };
   Main: { selectedRole: UserRole };
+  ProfileBlank: undefined;
+  ChangePassword: undefined;
 };
 
 export type MainTabParamList = {
@@ -140,6 +144,16 @@ const AppNavigator = ({ initialRoute, selectedRole, onRoleSelect }: AppNavigator
       <Stack.Screen 
         name="Main" 
         component={({ route }) => <MainTabNavigator selectedRole={route.params.selectedRole} />}
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen 
+        name="ProfileBlank" 
+        component={ProfileBlank}
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen 
+        name="ChangePassword" 
+        component={ChangePasswordScreen}
         options={{ headerShown: false }}
       />
     </Stack.Navigator>
