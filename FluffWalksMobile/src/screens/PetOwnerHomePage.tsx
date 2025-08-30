@@ -8,12 +8,9 @@ import {
   Dimensions,
   Animated,
   StatusBar,
-  Alert,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-import apiService from '../services/api';
-import roleStorage from '../utils/roleStorage';
 
 const { width, height } = Dimensions.get('window');
 
@@ -138,36 +135,7 @@ const FluffWalksHomePage = () => {
     navigation.navigate('Payments' as never);
   };
 
-  const handleLogout = () => {
-    Alert.alert(
-      'Logout',
-      'Are you sure you want to logout?',
-      [
-        {
-          text: 'Cancel',
-          style: 'cancel',
-        },
-        {
-          text: 'Logout',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await apiService.logout();
-              await roleStorage.clearRole();
-              // Navigate back to splash screen
-              navigation.reset({
-                index: 0,
-                routes: [{ name: 'Splash' as never }],
-              });
-            } catch (error) {
-              console.error('Logout failed:', error);
-              Alert.alert('Error', 'Failed to logout. Please try again.');
-            }
-          },
-        },
-      ]
-    );
-  };
+
 
   const renderStars = (rating: number) => {
     return Array.from({ length: 5 }, (_, i) => (
@@ -218,10 +186,7 @@ const FluffWalksHomePage = () => {
                 <Text style={styles.userAvatarText}>{user.avatar}</Text>
               </TouchableOpacity>
 
-              {/* Menu */}
-              <TouchableOpacity style={styles.menuButton} onPress={handleLogout}>
-                <Ionicons name="log-out-outline" size={24} color={colors.textSecondary} />
-              </TouchableOpacity>
+
             </View>
           </View>
         </View>
@@ -471,9 +436,6 @@ const styles = StyleSheet.create({
     color: 'white',
     fontSize: 18,
     fontWeight: 'bold',
-  },
-  menuButton: {
-    padding: 8,
   },
   welcomeSection: {
     paddingHorizontal: 24,

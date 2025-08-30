@@ -5,6 +5,7 @@ import com.fluffwalks.backend.features.auth.dto.LoginRequest;
 import com.fluffwalks.backend.features.auth.dto.RegisterRequest;
 import com.fluffwalks.backend.features.auth.dto.RefreshTokenRequest;
 import com.fluffwalks.backend.features.auth.dto.ChangePasswordRequest;
+import com.fluffwalks.backend.features.auth.dto.AadharVerificationRequest;
 import com.fluffwalks.backend.features.users.entity.User;
 import com.fluffwalks.backend.features.users.repository.UserRepository;
 import com.fluffwalks.backend.security.jwt.JwtService;
@@ -194,6 +195,8 @@ public class AuthService implements UserDetailsService {
                         .phoneNumber(user.getPhoneNumber())
                         .profileImageUrl(user.getProfileImageUrl())
                         .isEmailVerified(user.getIsEmailVerified())
+                        .adminApprovalStatus(
+                                user.getAdminApprovalStatus() != null ? user.getAdminApprovalStatus().name() : null)
                         .build())
                 .build();
     }
@@ -259,5 +262,57 @@ public class AuthService implements UserDetailsService {
             log.error("Error changing password for user {}: {}", username, e.getMessage(), e);
             throw e;
         }
+    }
+
+    @Transactional
+    public void verifyAadhar(String username, AadharVerificationRequest request) {
+        try {
+            log.info("Starting Aadhar verification for user: {}", username);
+
+            // Load user
+            User user = userRepository.findByUsernameOrEmail(username)
+                    .orElseThrow(() -> new UsernameNotFoundException("User not found: " + username));
+
+            // Check if Aadhar is already verified
+            if (user.getAadharNumber() != null) {
+                log.warn("Aadhar already verified for user: {}", username);
+                throw new IllegalArgumentException("Aadhar number is already verified for this account");
+            }
+
+            // Validate Aadhar number format (12 digits)
+            if (!request.getAadharNumber().matches("^\\d{12}$")) {
+                log.warn("Invalid Aadhar number format for user: {}", username);
+                throw new IllegalArgumentException("Aadhar number must be exactly 12 digits");
+            }
+
+            // TODO: In a production environment, you would:
+            // 1. Encrypt the Aadhar number before storing
+            // 2. Validate the Aadhar number against UIDAI API
+            // 3. Process and store the uploaded file securely
+            // 4. Implement proper file validation and virus scanning
+
+            // For now, we'll store the Aadhar number (should be encrypted in production)
+            // In production, use a proper encryption service
+            String encryptedAadharNumber = encryptAadharNumber(request.getAadharNumber());
+
+            user.setAadharNumber(encryptedAadharNumber);
+            user.setAdminApprovalStatus(User.AdminApprovalStatus.PENDING);
+            user.setUpdatedAt(LocalDateTime.now());
+
+            userRepository.save(user);
+
+            log.info("Aadhar verification submitted successfully for user: {}", username);
+
+        } catch (Exception e) {
+            log.error("Error verifying Aadhar for user {}: {}", username, e.getMessage(), e);
+            throw e;
+        }
+    }
+
+    private String encryptAadharNumber(String aadharNumber) {
+        // TODO: Implement proper encryption
+        // For now, we'll use a simple hash (NOT suitable for production)
+        // In production, use a proper encryption service like AES or RSA
+        return passwordEncoder.encode(aadharNumber);
     }
 }

@@ -44,12 +44,22 @@ public class ProfileController {
                 .gender(user.getGender())
                 .role(user.getRole().name())
                 .profileImageUrl(user.getProfileImageUrl())
+                .adminApprovalStatus(
+                        user.getAdminApprovalStatus() != null ? user.getAdminApprovalStatus().name() : null)
                 .build();
+
+        // Debug logging
+        System.out.println("=== PROFILE RESPONSE DEBUG ===");
+        System.out.println("User ID: " + user.getId());
+        System.out.println("Username: " + user.getUsername());
+        System.out.println("Admin Approval Status: " + user.getAdminApprovalStatus());
+        System.out.println("Response adminApprovalStatus: " + response.getAdminApprovalStatus());
+        System.out.println("=============================");
 
         return ResponseEntity.ok(response);
     }
 
-    @PatchMapping("/me")
+    @PutMapping("/me")
     public ResponseEntity<UserProfileResponse> updateMyProfile(
             Authentication authentication,
             @RequestBody UpdateProfileRequest request) {
@@ -89,7 +99,17 @@ public class ProfileController {
                 .gender(savedUser.getGender())
                 .role(savedUser.getRole().name())
                 .profileImageUrl(savedUser.getProfileImageUrl())
+                .adminApprovalStatus(
+                        savedUser.getAdminApprovalStatus() != null ? savedUser.getAdminApprovalStatus().name() : null)
                 .build();
+
+        // Debug logging
+        System.out.println("=== PROFILE UPDATE RESPONSE DEBUG (PUT) ===");
+        System.out.println("User ID: " + savedUser.getId());
+        System.out.println("Username: " + savedUser.getUsername());
+        System.out.println("Admin Approval Status: " + savedUser.getAdminApprovalStatus());
+        System.out.println("Response adminApprovalStatus: " + response.getAdminApprovalStatus());
+        System.out.println("==========================================");
 
         return ResponseEntity.ok(response);
     }

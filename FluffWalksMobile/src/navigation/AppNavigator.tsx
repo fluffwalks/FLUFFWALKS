@@ -12,6 +12,7 @@ import PetOwnerHomePage from '../screens/PetOwnerHomePage';
 import PlaceholderScreen from '../screens/PlaceholderScreen';
 import ProfileBlank from '../screens/ProfileBlank';
 import ChangePasswordScreen from '../screens/ChangePasswordScreen';
+import VerificationScreen from '../screens/VerificationScreen';
 
 // Import types
 import { UserRole } from '../utils/roleStorage';
@@ -24,6 +25,7 @@ export type RootStackParamList = {
   Main: { selectedRole: UserRole };
   ProfileBlank: undefined;
   ChangePassword: undefined;
+  Verification: undefined;
 };
 
 export type MainTabParamList = {
@@ -39,7 +41,9 @@ const Stack = createStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
 // Main Tab Navigator for authenticated users
-const MainTabNavigator = ({ selectedRole }: { selectedRole: UserRole }) => {
+const MainTabNavigator = ({ selectedRole }: { selectedRole: UserRole | null }) => {
+  // Provide a default role if none is provided
+  const role = selectedRole || 'owner';
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
@@ -143,7 +147,11 @@ const AppNavigator = ({ initialRoute, selectedRole, onRoleSelect }: AppNavigator
       />
       <Stack.Screen 
         name="Main" 
-        component={({ route }) => <MainTabNavigator selectedRole={route.params.selectedRole} />}
+        component={({ route }) => {
+          const routeSelectedRole = route.params?.selectedRole;
+          const finalSelectedRole = routeSelectedRole || selectedRole || 'owner';
+          return <MainTabNavigator selectedRole={finalSelectedRole} />;
+        }}
         options={{ headerShown: false }}
       />
       <Stack.Screen 
@@ -154,6 +162,11 @@ const AppNavigator = ({ initialRoute, selectedRole, onRoleSelect }: AppNavigator
       <Stack.Screen 
         name="ChangePassword" 
         component={ChangePasswordScreen}
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen 
+        name="Verification" 
+        component={VerificationScreen}
         options={{ headerShown: false }}
       />
     </Stack.Navigator>

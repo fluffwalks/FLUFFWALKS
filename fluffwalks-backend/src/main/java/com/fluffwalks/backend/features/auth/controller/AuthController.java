@@ -5,7 +5,10 @@ import com.fluffwalks.backend.features.auth.dto.LoginRequest;
 import com.fluffwalks.backend.features.auth.dto.RegisterRequest;
 import com.fluffwalks.backend.features.auth.dto.RefreshTokenRequest;
 import com.fluffwalks.backend.features.auth.dto.ChangePasswordRequest;
+import com.fluffwalks.backend.features.auth.dto.AadharVerificationRequest;
 import com.fluffwalks.backend.features.auth.service.AuthService;
+import com.fluffwalks.backend.features.users.entity.User;
+import com.fluffwalks.backend.features.users.repository.UserRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -13,6 +16,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
@@ -27,6 +31,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class AuthController {
 
     private final AuthService authService;
+    private final UserRepository userRepository;
 
     // Rate limiting for auth endpoints
     private final ConcurrentHashMap<String, AtomicInteger> authAttempts = new ConcurrentHashMap<>();
@@ -155,14 +160,46 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
 
-        // Return current user information
-        Map<String, Object> response = new HashMap<>();
-        response.put("username", authentication.getName());
-        response.put("authenticated", true);
-        response.put("authorities", authentication.getAuthorities());
-        response.put("timestamp", java.time.LocalDateTime.now().toString());
+        String username = authentication.getName();
 
-        return ResponseEntity.ok(response);
+        try {
+            // Load the full user information from the database
+            User user = userRepository.findByUsernameOrEmail(username)
+                    .orElseThrow(() -> new UsernameNotFoundException("User not found: " + username));
+
+            // Build the response with complete user information
+            Map<String, Object> response = new HashMap<>();
+            response.put("id", user.getId());
+            response.put("username", user.getUsername());
+            response.put("email", user.getEmail());
+            response.put("firstName", user.getFirstName());
+            response.put("lastName", user.getLastName());
+            response.put("role", user.getRole().name());
+            response.put("phoneNumber", user.getPhoneNumber());
+            response.put("profileImageUrl", user.getProfileImageUrl());
+            response.put("isEmailVerified", user.getIsEmailVerified());
+            response.put("adminApprovalStatus",
+                    user.getAdminApprovalStatus() != null ? user.getAdminApprovalStatus().name() : null);
+            response.put("location", user.getAddress());
+            response.put("gender", user.getGender());
+            response.put("authenticated", true);
+            response.put("timestamp", java.time.LocalDateTime.now().toString());
+
+            // Debug logging
+            log.info("=== USER DATA DEBUG ===");
+            log.info("User ID: {}", user.getId());
+            log.info("Username: {}", user.getUsername());
+            log.info("Admin Approval Status: {}", user.getAdminApprovalStatus());
+            log.info("Response adminApprovalStatus: {}", response.get("adminApprovalStatus"));
+            log.info("Response keys: {}", response.keySet());
+            log.info("=========================");
+
+            return ResponseEntity.ok(response);
+
+        } catch (Exception e) {
+            log.error("Error getting current user for {}: {}", username, e.getMessage(), e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
     }
 
     @GetMapping("/health")
@@ -182,6 +219,54 @@ public class AuthController {
         response.put("newPassword", request.getNewPassword() != null ? "***" : "null");
         response.put("confirmPassword", request.getConfirmPassword() != null ? "***" : "null");
         return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/verify-aadhar")
+    public ResponseEntity<Map<String, Object>> verifyAadhar(
+            @RequestBody AadharVerificationRequest request,
+            Authentication authentication,
+            HttpServletRequest httpRequest) {
+
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+
+        String username = authentication.getName();
+
+        try {
+            log.info("Aadhar verification request received for user: {}", username);
+            log.info("Content-Type: {}", httpRequest.getContentType());
+
+            // Read the raw request body for debugging
+            try {
+                String rawBody = httpRequest.getReader().lines().collect(java.util.stream.Collectors.joining());
+                log.info("Raw request body: {}", rawBody);
+            } catch (Exception e) {
+                log.warn("Could not read raw request body: {}", e.getMessage());
+            }
+
+            log.info("Request data: aadharNumber={}, fileData={}",
+                    request.getAadharNumber() != null ? "***" : "null",
+                    request.getFileData() != null ? "***" : "null");
+
+            authService.verifyAadhar(username, request);
+
+            Map<String, Object> response = new HashMap<>();
+            response.put("message", "Aadhar verification submitted successfully");
+            response.put("status", "PENDING");
+            log.info("Aadhar verification submitted successfully for user: {}", username);
+
+            return ResponseEntity.ok(response);
+
+        } catch (Exception e) {
+            log.error("Aadhar verification failed for user {}: {}", username, e.getMessage(), e);
+
+            Map<String, Object> response = new HashMap<>();
+            response.put("error", e.getMessage());
+            response.put("details", e.getClass().getSimpleName());
+
+            return ResponseEntity.badRequest().body(response);
+        }
     }
 
     // Rate limiting helper methods

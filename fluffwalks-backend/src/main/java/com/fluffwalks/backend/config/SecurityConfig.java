@@ -33,12 +33,12 @@ import java.util.Arrays;
 @EnableWebSecurity
 @EnableMethodSecurity
 public class SecurityConfig {
-    
+
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
-    
+
     @Bean
     public AuthenticationProvider authenticationProvider(UserDetailsService userDetailsService) {
         DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider();
@@ -46,54 +46,54 @@ public class SecurityConfig {
         authProvider.setPasswordEncoder(passwordEncoder());
         return authProvider;
     }
-    
+
     @Bean
     public AuthenticationManager authenticationManager(
             AuthenticationConfiguration authConfig) throws Exception {
         return authConfig.getAuthenticationManager();
     }
-    
+
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
         // Only allow your mobile app's IP and localhost for development
         configuration.setAllowedOriginPatterns(Arrays.asList(
-            "http://localhost:*",
-            "http://192.168.1.*:*",  // Your local network
-            "http://10.0.*.*:*"      // Alternative local network
+                "http://localhost:*",
+                "http://192.168.1.*:*", // Your local network
+                "http://10.0.*.*:*" // Alternative local network
         ));
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type", "Accept"));
         configuration.setAllowCredentials(true);
-        
+
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
         return source;
     }
-    
+
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http, JwtAuthenticationFilter jwtAuthFilter, UserDetailsService userDetailsService) throws Exception {
+    public SecurityFilterChain filterChain(HttpSecurity http, JwtAuthenticationFilter jwtAuthFilter,
+            UserDetailsService userDetailsService) throws Exception {
         http
                 .csrf(csrf -> csrf.disable()) // Safe for JWT mobile apps
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-                .sessionManagement(session -> 
-                    session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/auth/**").permitAll()  // Allow auth endpoints
-                        .requestMatchers("/health").permitAll()   // Health check
-                        .requestMatchers("/error").permitAll()    // Error pages
-                        .anyRequest().authenticated()  // Require auth for everything else
+                        .requestMatchers("/auth/**").permitAll() // Allow auth endpoints
+                        .requestMatchers("/health").permitAll() // Health check
+                        .requestMatchers("/error").permitAll() // Error pages
+                        .anyRequest().authenticated() // Require auth for everything else
                 )
                 .headers(headers -> headers
-                    .frameOptions(frame -> frame.deny()) // Modern syntax for frame options
-                    .contentTypeOptions(contentType -> {}) // Modern syntax for content type options
-                    .httpStrictTransportSecurity(hsts -> hsts
-                        .maxAgeInSeconds(31536000) // 1 year
-                    )
-                )
+                        .frameOptions(frame -> frame.deny()) // Modern syntax for frame options
+                        .contentTypeOptions(contentType -> {
+                        }) // Modern syntax for content type options
+                        .httpStrictTransportSecurity(hsts -> hsts
+                                .maxAgeInSeconds(31536000) // 1 year
+                        ))
                 .authenticationProvider(authenticationProvider(userDetailsService))
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
-        
+
         return http.build();
     }
 }

@@ -11,12 +11,11 @@ public class WebConfig implements WebMvcConfigurer {
     public void addCorsMappings(CorsRegistry registry) {
         registry.addMapping("/**")
                 .allowedOriginPatterns(
-                    "http://localhost:*",
-                    "http://192.168.1.6:*",
-                    "http://192.168.*.*:*",
-                    "http://10.0.*.*:*"
-                )
-                .allowedMethods("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS")
+                        "http://localhost:*",
+                        "http://192.168.1.6:*",
+                        "http://192.168.*.*:*",
+                        "http://10.0.*.*:*")
+                .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
                 .allowedHeaders("*")
                 .allowCredentials(true)
                 .exposedHeaders("Authorization")

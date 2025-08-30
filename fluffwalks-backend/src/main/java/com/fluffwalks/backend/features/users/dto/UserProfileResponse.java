@@ -44,4 +44,7 @@ public class UserProfileResponse {
 
     @JsonProperty("gender")
     private String gender;
+
+    @JsonProperty("adminApprovalStatus")
+    private String adminApprovalStatus;
 }

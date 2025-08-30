@@ -18,6 +18,8 @@ export interface UserInfo {
   isEmailVerified: boolean;
   location?: string;
   gender?: string;
+  aadharNumber?: string;
+  adminApprovalStatus?: string;
 }
 
 export interface AuthResponse {
@@ -55,6 +57,11 @@ export interface ChangePasswordRequest {
   currentPassword: string;
   newPassword: string;
   confirmPassword: string;
+}
+
+export interface AadharVerificationRequest {
+  aadharNumber: string;
+  fileData?: string; // Base64 encoded file data
 }
 
 class ApiService {
@@ -293,12 +300,12 @@ class ApiService {
     const response = await this.makeRequest<UserInfo>(
       '/profile/me',
       {
-        method: 'PATCH',
+        method: 'PUT',
         body: JSON.stringify(profileData),
       }
     );
 
-    await AsyncStorage.setItem(USER_INFO_KEY, JSON.stringify(response));
+    await AsyncStorage.setItem(USER_INFO_KEY, JSON.stringify(profileData));
     return response;
   }
 
@@ -312,6 +319,25 @@ class ApiService {
     
     await this.makeRequest<void>(
       '/auth/change-password',
+      {
+        method: 'POST',
+        body: requestBody,
+      }
+    );
+  }
+
+  async verifyAadhar(aadharData: AadharVerificationRequest): Promise<void> {
+    console.log('Sending Aadhar verification request:', { 
+      aadharNumber: aadharData.aadharNumber ? '***' : 'null',
+      fileData: aadharData.fileData ? '***' : 'null'
+    });
+    
+    const requestBody = JSON.stringify(aadharData);
+    console.log('Request body length:', requestBody.length);
+    console.log('Request body type:', typeof requestBody);
+    
+    await this.makeRequest<void>(
+      '/auth/verify-aadhar',
       {
         method: 'POST',
         body: requestBody,

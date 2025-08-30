@@ -62,6 +62,12 @@ public class User implements UserDetails {
     @Builder.Default
     private Boolean isEmailVerified = false;
 
+    private String aadharNumber;
+
+    @Enumerated(EnumType.STRING)
+    @Builder.Default
+    private AdminApprovalStatus adminApprovalStatus = AdminApprovalStatus.PENDING;
+
     @Column(name = "created_at")
     @Builder.Default
     private LocalDateTime createdAt = LocalDateTime.now();
@@ -98,5 +104,9 @@ public class User implements UserDetails {
 
     public enum UserRole {
         PET_OWNER, WALKER, ADMIN
+    }
+
+    public enum AdminApprovalStatus {
+        PENDING, APPROVED, REJECTED
     }
 }

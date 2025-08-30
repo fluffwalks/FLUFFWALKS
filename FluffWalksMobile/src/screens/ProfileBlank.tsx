@@ -4,6 +4,8 @@ import { View, Text, TouchableOpacity, StyleSheet, Dimensions, StatusBar, Linkin
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import roleStorage from '../utils/roleStorage';
+import { RootStackParamList } from '../navigation/AppNavigator';
+import { StackNavigationProp } from '@react-navigation/stack';
 
 const { width } = Dimensions.get('window');
 
@@ -16,12 +18,15 @@ const colors = {
   accentDark: '#D97706',
   border: '#F1F5F9',
   muted: '#E5E7EB',
+  success: '#10B981',
 };
 
 const genderOptions = ['Male', 'Female', 'Other'];
 
+type ProfileScreenNavigationProp = StackNavigationProp<RootStackParamList>;
+
 const ProfileBlank: React.FC = () => {
-  const navigation = useNavigation();
+  const navigation = useNavigation<ProfileScreenNavigationProp>();
   const [user, setUser] = useState<UserInfo | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [isEditing, setIsEditing] = useState<boolean>(false);
@@ -38,6 +43,8 @@ const ProfileBlank: React.FC = () => {
       setEditPhone(me?.phoneNumber || '');
       setEditGender(me?.gender || '');
       setEditAddress(me?.location || '');
+    } catch (error) {
+      console.error('Failed to load profile:', error);
     } finally {
       setLoading(false);
     }
@@ -102,7 +109,7 @@ const ProfileBlank: React.FC = () => {
               const userRole = user?.role === 'WALKER' ? 'walker' : 'owner';
               navigation.reset({
                 index: 0,
-                routes: [{ name: 'Auth' as never, params: { selectedRole: userRole } }],
+                routes: [{ name: 'Auth', params: { selectedRole: userRole } }],
               });
             } catch (error) {
               console.error('Logout failed:', error);
@@ -133,7 +140,10 @@ const ProfileBlank: React.FC = () => {
       <View style={styles.summaryRow}>
         <View style={styles.summaryLeft}>
           <Text style={styles.nameText}>{user ? `${user.firstName} ${user.lastName}` : '...'}</Text>
-          <Text style={styles.subText}>{user?.role === 'WALKER' ? 'Dog Walker' : user?.role === 'PET_OWNER' ? 'Pet Owner' : 'Member'} • Verified ✓</Text>
+          <Text style={styles.subText}>
+            {user?.role === 'WALKER' ? 'Dog Walker' : user?.role === 'PET_OWNER' ? 'Pet Owner' : 'Member'}
+            
+          </Text>
         </View>
         <View style={styles.avatar}>
           <Text style={styles.avatarInitial}>{(user?.firstName || 'U').charAt(0)}</Text>
@@ -220,6 +230,27 @@ const ProfileBlank: React.FC = () => {
         onPress={() => navigation.navigate('ChangePassword' as never)}
       >
         <Text style={styles.secondaryButtonText}>Change Password</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity 
+        style={[
+          styles.secondaryButton,
+          user?.adminApprovalStatus === 'APPROVED' && styles.verifiedButton,
+          user?.adminApprovalStatus === 'PENDING' && styles.pendingButton
+        ]} 
+        activeOpacity={0.9}
+        onPress={() => navigation.navigate('Verification')}
+        disabled={user?.adminApprovalStatus === 'APPROVED'}
+      >
+        <Text style={[
+          styles.secondaryButtonText,
+          user?.adminApprovalStatus === 'APPROVED' && styles.verifiedButtonText,
+          user?.adminApprovalStatus === 'PENDING' && styles.pendingButtonText
+        ]}>
+          {user?.adminApprovalStatus === 'APPROVED' ? 'Verified ✓' :
+           user?.adminApprovalStatus === 'PENDING' ? 'Verification Pending ⏳' :
+           'Verification'}
+        </Text>
       </TouchableOpacity>
 
       {/* Footer Links */}
@@ -502,6 +533,20 @@ const styles = StyleSheet.create({
   genderOptionText: {
     fontSize: 16,
     color: colors.textPrimary,
+  },
+  verifiedButton: {
+    backgroundColor: '#F0FDF4',
+    borderColor: colors.success,
+  },
+  pendingButton: {
+    backgroundColor: '#FFF7ED',
+    borderColor: colors.accent,
+  },
+  verifiedButtonText: {
+    color: colors.success,
+  },
+  pendingButtonText: {
+    color: colors.accent,
   },
 });
 
