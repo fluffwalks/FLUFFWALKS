@@ -1,16 +1,12 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 
-interface PlaceholderScreenProps {
-  title: string;
-  description: string;
-  icon: string;
-}
-
-const PlaceholderScreen: React.FC<PlaceholderScreenProps> = ({ title, description, icon }) => {
+const PlaceholderScreen = () => {
   const navigation = useNavigation();
+  const route = useRoute();
+  const { title, description, icon } = route.params || {};
 
   return (
     <View style={styles.container}>

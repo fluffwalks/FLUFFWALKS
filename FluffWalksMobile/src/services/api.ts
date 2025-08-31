@@ -43,6 +43,131 @@ export interface RegisterRequest {
   phoneNumber?: string;
 }
 
+// Pet interfaces
+export interface Pet {
+  id: string;
+  name: string;
+  breed: string;
+  age: number;
+  size: 'SMALL' | 'MEDIUM' | 'LARGE';
+  gender: 'MALE' | 'FEMALE' | 'UNKNOWN';
+  photos: PetPhoto[];
+  healthInfo: PetHealthInfo;
+  preferences: PetPreferences;
+  emergencyContacts: EmergencyContact[];
+  specialInstructions: string;
+  verification: PetVerification;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface PetPhoto {
+  id: string;
+  url: string;
+  description?: string;
+  isPrimary: boolean;
+  storagePath: string;
+  fileSize: number;
+  dimensions: { width: number; height: number };
+  uploadedAt: Date;
+}
+
+export interface PetHealthInfo {
+  vaccinations: VaccinationRecord[];
+  medicalConditions: string[];
+  medications: string[];
+  allergies: string[];
+  lastVetVisit?: Date;
+  vetClinic?: string;
+  vetPhone?: string;
+  emergencyVet?: string;
+  emergencyVetPhone?: string;
+  healthCertificates: HealthCertificate[];
+  notes?: string;
+}
+
+export interface VaccinationRecord {
+  id: string;
+  name: string;
+  dateGiven: Date;
+  expiryDate: Date;
+  administeredBy: string;
+  certificateUrl?: string;
+  isRequired: boolean;
+  batchNumber?: string;
+  notes?: string;
+}
+
+export interface HealthCertificate {
+  id: string;
+  type: string;
+  title: string;
+  issuedBy: string;
+  issueDate: Date;
+  expiryDate?: Date;
+  certificateUrl?: string;
+  notes?: string;
+}
+
+export interface PetPreferences {
+  walking: WalkingPreferences;
+  feeding?: any;
+  grooming?: any;
+  training?: any;
+}
+
+export interface WalkingPreferences {
+  durationMinutes: number;
+  pace: string;
+  energyLevel: number;
+  socialBehavior: string;
+  specialNeeds: string[];
+  preferredTerrain: string[];
+  weatherPreferences: string[];
+  avoidOtherDogs: boolean;
+  leashRequired: boolean;
+}
+
+export interface EmergencyContact {
+  name: string;
+  relationship: string;
+  phone: string;
+  email?: string;
+  address?: string;
+  isPrimary: boolean;
+}
+
+export interface PetVerification {
+  verificationStatus: 'PENDING' | 'IN_PROGRESS' | 'VERIFIED' | 'REJECTED';
+  submittedAt: Date;
+  requiredDocuments: string[];
+  completedDocuments: string[];
+  pendingDocuments: string[];
+  verificationHistory: VerificationHistory[];
+}
+
+export interface VerificationHistory {
+  action: string;
+  date: Date;
+  notes: string;
+  performedBy: string;
+}
+
+export interface CreatePetRequest {
+  name: string;
+  breed: string;
+  size: 'SMALL' | 'MEDIUM' | 'LARGE';
+  gender: 'MALE' | 'FEMALE' | 'UNKNOWN';
+  ageInMonths: number;
+  description?: string;
+  specialInstructions?: string;
+  photos?: any[];
+  healthInfo?: any;
+  preferences?: any;
+  emergencyContacts?: any[];
+  physicalIdentification?: any;
+}
+
 class ApiService {
   private accessToken: string | null = null;
   private refreshToken: string | null = null;
@@ -103,6 +228,14 @@ class ApiService {
     const config = getApiConfig();
     const url = `${API_BASE_URL}${endpoint}`;
     const headers = this.getHeaders(includeAuth);
+
+    console.log('API Request Details:', {
+      url,
+      method: options.method || 'GET',
+      headers,
+      includeAuth,
+      hasAccessToken: !!this.accessToken
+    });
 
     const requestConfig: RequestInit = {
       ...options,
@@ -259,6 +392,43 @@ class ApiService {
 
   async isAuthenticated(): Promise<boolean> {
     return this.accessToken !== null;
+  }
+
+  // Pet management methods
+  async getMyPets(): Promise<Pet[]> {
+    console.log('Calling getMyPets API endpoint...');
+    try {
+      const result = await this.makeRequest<Pet[]>('/pets/my-pets');
+      console.log('getMyPets API call successful:', result);
+      return result;
+    } catch (error) {
+      console.error('getMyPets API call failed:', error);
+      throw error;
+    }
+  }
+
+  async getPetById(petId: string): Promise<Pet> {
+    return this.makeRequest<Pet>(`/pets/${petId}`);
+  }
+
+  async createPet(petData: CreatePetRequest): Promise<Pet> {
+    return this.makeRequest<Pet>('/pets', {
+      method: 'POST',
+      body: JSON.stringify(petData),
+    });
+  }
+
+  async updatePet(petId: string, petData: CreatePetRequest): Promise<Pet> {
+    return this.makeRequest<Pet>(`/pets/${petId}`, {
+      method: 'PUT',
+      body: JSON.stringify(petData),
+    });
+  }
+
+  async deletePet(petId: string): Promise<void> {
+    return this.makeRequest<void>(`/pets/${petId}`, {
+      method: 'DELETE',
+    });
   }
 
   // Generic API methods

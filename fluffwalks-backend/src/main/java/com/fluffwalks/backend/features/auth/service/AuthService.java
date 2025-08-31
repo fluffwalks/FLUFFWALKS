@@ -94,7 +94,7 @@ public class AuthService implements UserDetailsService {
             
             // Generate tokens
             log.info("Generating JWT tokens for user: {}", savedUser.getUsername());
-            String accessToken = jwtService.generateAccessToken(savedUser);
+            String accessToken = jwtService.generateAccessTokenWithUserId(savedUser, savedUser.getId());
             String refreshToken = jwtService.generateRefreshToken(savedUser);
             log.info("JWT tokens generated successfully for user: {}", savedUser.getUsername());
             
@@ -124,7 +124,7 @@ public class AuthService implements UserDetailsService {
             }
             
             // Generate tokens
-            String accessToken = jwtService.generateAccessToken(userDetails);
+            String accessToken = jwtService.generateAccessTokenWithUserId(userDetails, user.getId());
             String refreshToken = jwtService.generateRefreshToken(userDetails);
             
             log.info("User logged in successfully: {}", user.getUsername());
@@ -155,7 +155,7 @@ public class AuthService implements UserDetailsService {
             }
             
             // Generate new tokens
-            String newAccessToken = jwtService.generateAccessToken(userDetails);
+            String newAccessToken = jwtService.generateAccessTokenWithUserId(userDetails, ((User) userDetails).getId());
             String newRefreshToken = jwtService.generateRefreshToken(userDetails);
             
             User user = (User) userDetails;

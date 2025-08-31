@@ -31,6 +31,10 @@ public class JwtService {
         return extractClaim(token, Claims::getSubject);
     }
     
+    public Long extractUserId(String token) {
+        return extractClaim(token, claims -> claims.get("userId", Long.class));
+    }
+    
     public <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {
         final Claims claims = extractAllClaims(token);
         return claimsResolver.apply(claims);
@@ -42,6 +46,12 @@ public class JwtService {
     
     public String generateAccessToken(Map<String, Object> extraClaims, UserDetails userDetails) {
         return buildToken(extraClaims, userDetails, accessTokenExpiration);
+    }
+    
+    public String generateAccessTokenWithUserId(UserDetails userDetails, Long userId) {
+        Map<String, Object> claims = new HashMap<>();
+        claims.put("userId", userId);
+        return buildToken(claims, userDetails, accessTokenExpiration);
     }
     
     public String generateRefreshToken(UserDetails userDetails) {

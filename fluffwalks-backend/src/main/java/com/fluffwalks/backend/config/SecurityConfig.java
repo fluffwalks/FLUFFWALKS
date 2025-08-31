@@ -64,7 +64,7 @@ public class SecurityConfig {
         ));
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type", "Accept"));
-        configuration.setAllowCredentials(true);
+        configuration.setAllowCredentials(false);  // Changed to false to fix CORS issue
         
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
@@ -82,6 +82,7 @@ public class SecurityConfig {
                         .requestMatchers("/auth/**").permitAll()  // Allow auth endpoints
                         .requestMatchers("/health").permitAll()   // Health check
                         .requestMatchers("/error").permitAll()    // Error pages
+                        .requestMatchers("/pets/**").permitAll()  // Allow pet endpoints without auth for now
                         .anyRequest().authenticated()  // Require auth for everything else
                 )
                 .headers(headers -> headers

@@ -1,15 +1,14 @@
 import React from 'react';
-import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Ionicons } from '@expo/vector-icons';
 
 // Import screens
 import FluffWalksSplash from '../components/ui/FluffWalksSplash';
 import RoleSelectionScreen from '../components/ui/RoleSelectionScreen';
 import AuthScreen from '../components/ui/AuthScreen';
-import PetOwnerHomePage from '../screens/PetOwnerHomePage';
-import PlaceholderScreen from '../screens/PlaceholderScreen';
+import MainScreen from '../screens/MainScreen';
+import PetProfileScreen from '../screens/PetProfileScreen';
+import PetFormScreen from '../screens/PetFormScreen';
+import PetVerificationScreen from '../components/verification/PetVerificationScreen';
 
 // Import types
 import { UserRole } from '../utils/roleStorage';
@@ -20,92 +19,15 @@ export type RootStackParamList = {
   RoleSelection: undefined;
   Auth: { selectedRole: UserRole };
   Main: { selectedRole: UserRole };
+  PetList: undefined;
+  PetProfile: { pet: any };
+  PetForm: { pet: any | null };
+  PetVerification: { pet: any };
 };
 
-export type MainTabParamList = {
-  Home: undefined;
-  BookWalk: undefined;
-  MyPets: undefined;
-  Schedule: undefined;
-  TrackWalker: undefined;
-  Payments: undefined;
-};
+
 
 const Stack = createStackNavigator<RootStackParamList>();
-const Tab = createBottomTabNavigator<MainTabParamList>();
-
-// Main Tab Navigator for authenticated users
-const MainTabNavigator = ({ selectedRole }: { selectedRole: UserRole }) => {
-  return (
-    <Tab.Navigator
-      screenOptions={({ route }) => ({
-        tabBarIcon: ({ focused, color, size }) => {
-          let iconName: keyof typeof Ionicons.glyphMap;
-
-          if (route.name === 'Home') {
-            iconName = focused ? 'home' : 'home-outline';
-          } else if (route.name === 'BookWalk') {
-            iconName = focused ? 'paw' : 'paw-outline';
-          } else if (route.name === 'MyPets') {
-            iconName = focused ? 'heart' : 'heart-outline';
-          } else if (route.name === 'Schedule') {
-            iconName = focused ? 'calendar' : 'calendar-outline';
-          } else if (route.name === 'TrackWalker') {
-            iconName = focused ? 'location' : 'location-outline';
-          } else if (route.name === 'Payments') {
-            iconName = focused ? 'card' : 'card-outline';
-          } else {
-            iconName = 'help-outline';
-          }
-
-          return <Ionicons name={iconName} size={size} color={color} />;
-        },
-        tabBarActiveTintColor: '#F59E0B',
-        tabBarInactiveTintColor: '#6B7280',
-        tabBarStyle: {
-          backgroundColor: '#FFFFFF',
-          borderTopColor: '#FDE68A',
-          borderTopWidth: 2,
-          paddingBottom: 5,
-          paddingTop: 5,
-          height: 60,
-        },
-        headerShown: false,
-      })}
-    >
-      <Tab.Screen 
-        name="Home" 
-        component={PetOwnerHomePage}
-        options={{ tabBarLabel: 'Home' }}
-      />
-      <Tab.Screen 
-        name="BookWalk" 
-        component={() => <PlaceholderScreen title="Book a Walk" description="Find the perfect walker for your pet" icon="paw" />}
-        options={{ tabBarLabel: 'Book Walk' }}
-      />
-      <Tab.Screen 
-        name="MyPets" 
-        component={() => <PlaceholderScreen title="My Pets" description="Manage your pet profiles and preferences" icon="heart" />}
-        options={{ tabBarLabel: 'My Pets' }}
-      />
-      <Tab.Screen 
-        name="Schedule" 
-        component={() => <PlaceholderScreen title="Schedule" description="View and manage your upcoming walks" icon="calendar" />}
-        options={{ tabBarLabel: 'Schedule' }}
-      />
-      <Tab.Screen 
-        name="TrackWalker" 
-        component={() => <PlaceholderScreen title="Track Walker" description="Real-time tracking of your pet's walk" icon="location" />}
-        options={{ tabBarLabel: 'Track' }}
-      />
-      <Tab.Screen 
-        name="Payments" 
-        component={() => <PlaceholderScreen title="Payments" description="Manage your payment methods and history" icon="card" />}
-        options={{ tabBarLabel: 'Payments' }}
-      />
-    </Tab.Navigator>
-  );
-};
 
 // Root Stack Navigator
 interface AppNavigatorProps {
@@ -139,7 +61,22 @@ const AppNavigator = ({ initialRoute, selectedRole, onRoleSelect }: AppNavigator
       />
       <Stack.Screen 
         name="Main" 
-        component={({ route }) => <MainTabNavigator selectedRole={route.params.selectedRole} />}
+        component={MainScreen}
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen 
+        name="PetProfile" 
+        component={PetProfileScreen}
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen 
+        name="PetForm" 
+        component={PetFormScreen}
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen 
+        name="PetVerification" 
+        component={PetVerificationScreen}
         options={{ headerShown: false }}
       />
     </Stack.Navigator>

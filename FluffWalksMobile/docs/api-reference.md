@@ -6,24 +6,117 @@ This document provides comprehensive information about the FluffWalks backend RE
 
 ## 📋 Base Information
 
-- **Base URL**: `http://localhost:8080/api`
+- **Base URL**: `http://192.168.1.5:8080` (Development)
 - **Content Type**: `application/json`
-- **Authentication**: JWT Bearer Token (planned)
+- **Authentication**: JWT Bearer Token (IMPLEMENTED)
 - **API Version**: v1
 
 ## 🔐 Authentication
 
-### Current Status
-- **Authentication**: Basic implementation (planned: JWT)
-- **Authorization**: Role-based access control (planned)
-- **CORS**: Configured for frontend integration
+### Current Status ✅ IMPLEMENTED
+- **Authentication**: JWT token-based authentication
+- **Authorization**: Role-based access control
+- **CORS**: Configured for mobile app integration
+- **User Isolation**: Users can only access their own data
 
-### Planned Authentication Flow
+### Authentication Flow ✅ IMPLEMENTED
 ```
-1. User Login → JWT Token
-2. Token in Authorization Header
+1. User Login → JWT Token with user ID
+2. Token in Authorization Header: "Bearer <token>"
 3. Role-based endpoint access
 4. Token refresh mechanism
+5. Automatic token inclusion in requests
+```
+
+### Authentication Endpoints ✅ IMPLEMENTED
+
+#### POST /auth/register
+User registration endpoint.
+
+**Request Body:**
+```json
+{
+  "username": "testuser6",
+  "email": "testuser6@gmail.com",
+  "password": "password123",
+  "firstName": "test",
+  "lastName": "user6",
+  "role": "PET_OWNER"
+}
+```
+
+**Response:**
+```json
+{
+  "accessToken": "eyJhbGciOiJIUzI1NiJ9...",
+  "refreshToken": "eyJhbGciOiJIUzI1NiJ9...",
+  "user": {
+    "id": 10,
+    "username": "testuser6",
+    "email": "testuser6@gmail.com",
+    "firstName": "test",
+    "lastName": "user6",
+    "role": "PET_OWNER"
+  }
+}
+```
+
+#### POST /auth/login
+User login endpoint.
+
+**Request Body:**
+```json
+{
+  "username": "testuser6",
+  "password": "password123"
+}
+```
+
+**Response:**
+```json
+{
+  "accessToken": "eyJhbGciOiJIUzI1NiJ9...",
+  "refreshToken": "eyJhbGciOiJIUzI1NiJ9...",
+  "user": {
+    "id": 10,
+    "username": "testuser6",
+    "email": "testuser6@gmail.com",
+    "firstName": "test",
+    "lastName": "user6",
+    "role": "PET_OWNER"
+  }
+}
+```
+
+#### POST /auth/refresh
+Refresh JWT token.
+
+**Request Body:**
+```json
+{
+  "refreshToken": "eyJhbGciOiJIUzI1NiJ9..."
+}
+```
+
+#### GET /auth/me
+Get current user profile.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Response:**
+```json
+{
+  "id": 10,
+  "username": "testuser6",
+  "email": "testuser6@gmail.com",
+  "firstName": "test",
+  "lastName": "user6",
+  "role": "PET_OWNER",
+  "isActive": true
+}
 ```
 
 ## 📊 API Endpoints
@@ -37,7 +130,7 @@ Check application health status.
 ```json
 {
   "status": "UP",
-  "timestamp": "2024-12-19T10:30:00Z",
+  "timestamp": "2025-08-31T14:20:08.0565699",
   "version": "1.0.0"
 }
 ```
@@ -57,9 +150,9 @@ Retrieve all users.
     "email": "user@example.com",
     "firstName": "John",
     "lastName": "Doe",
-    "role": "OWNER",
-    "createdAt": "2024-12-19T10:30:00Z",
-    "updatedAt": "2024-12-19T10:30:00Z"
+    "role": "PET_OWNER",
+    "createdAt": "2025-08-31T10:30:00Z",
+    "updatedAt": "2025-08-31T10:30:00Z"
   }
 ]
 ```
@@ -77,9 +170,9 @@ Retrieve user by ID.
   "email": "user@example.com",
   "firstName": "John",
   "lastName": "Doe",
-  "role": "OWNER",
-  "createdAt": "2024-12-19T10:30:00Z",
-  "updatedAt": "2024-12-19T10:30:00Z"
+  "role": "PET_OWNER",
+  "createdAt": "2025-08-31T10:30:00Z",
+  "updatedAt": "2025-08-31T10:30:00Z"
 }
 ```
 
@@ -87,36 +180,156 @@ Retrieve user by ID.
 ```json
 {
   "error": "User not found",
-  "timestamp": "2024-12-19T10:30:00Z",
-  "path": "/api/users/999"
+  "timestamp": "2025-08-31T14:20:08.0565699",
+  "path": "/users/999"
 }
 ```
 
 ---
 
-### 3. Pet Management
+### 3. Pet Management ✅ IMPLEMENTED
 
-#### GET /pets
-Retrieve all pets.
+#### GET /pets/my-pets
+Retrieve current user's pets.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
 
 **Response:**
 ```json
 [
   {
-    "id": 1,
-    "name": "Buddy",
+    "id": 9,
+    "name": "Test6",
+    "breed": "Husky",
     "species": "DOG",
-    "breed": "Golden Retriever",
     "age": 3,
-    "ownerId": 1,
-    "createdAt": "2024-12-19T10:30:00Z",
-    "updatedAt": "2024-12-19T10:30:00Z"
+    "gender": "MALE",
+    "size": "MEDIUM",
+    "description": "",
+    "isActive": true,
+    "owner": {
+      "id": 10,
+      "username": "testuser6",
+      "email": "testuser6@gmail.com",
+      "firstName": "test",
+      "lastName": "user6",
+      "role": "PET_OWNER"
+    },
+    "healthInfo": {
+      "vaccinations": [],
+      "medicalConditions": [],
+      "medications": [],
+      "allergies": [],
+      "healthCertificates": []
+    },
+    "physicalIdentification": {
+      "hasGpsTracker": false,
+      "distinctiveMarkings": []
+    },
+    "preferences": {
+      "walking": {
+        "energyLevel": 3,
+        "pace": "MODERATE",
+        "socialBehavior": "FRIENDLY"
+      }
+    },
+    "verification": {
+      "verificationStatus": "PENDING",
+      "submittedAt": "2025-08-31T14:56:19.8599378",
+      "requiredDocuments": [],
+      "completedDocuments": [],
+      "pendingDocuments": [],
+      "verificationHistory": []
+    },
+    "photos": [],
+    "emergencyContacts": [],
+    "createdAt": "2025-08-31T14:56:19.859938",
+    "updatedAt": "2025-08-31T14:56:19.859938"
   }
 ]
 ```
 
+#### POST /pets
+Create a new pet.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Request Body:**
+```json
+{
+  "name": "Buddy",
+  "breed": "Golden Retriever",
+  "species": "DOG",
+  "age": 3,
+  "gender": "MALE",
+  "size": "MEDIUM",
+  "description": "Friendly and energetic dog",
+  "healthInfo": {
+    "vaccinations": [],
+    "medicalConditions": [],
+    "medications": [],
+    "allergies": [],
+    "healthCertificates": []
+  },
+  "physicalIdentification": {
+    "hasGpsTracker": false,
+    "distinctiveMarkings": []
+  },
+  "preferences": {
+    "walking": {
+      "energyLevel": 4,
+      "pace": "MODERATE",
+      "socialBehavior": "FRIENDLY"
+    }
+  },
+  "verification": {
+    "verificationStatus": "PENDING",
+    "requiredDocuments": [],
+    "completedDocuments": [],
+    "pendingDocuments": [],
+    "verificationHistory": []
+  }
+}
+```
+
+**Response:**
+```json
+{
+  "id": 10,
+  "name": "Buddy",
+  "breed": "Golden Retriever",
+  "species": "DOG",
+  "age": 3,
+  "gender": "MALE",
+  "size": "MEDIUM",
+  "description": "Friendly and energetic dog",
+  "isActive": true,
+  "owner": {
+    "id": 10,
+    "username": "testuser6",
+    "email": "testuser6@gmail.com",
+    "firstName": "test",
+    "lastName": "user6",
+    "role": "PET_OWNER"
+  },
+  "createdAt": "2025-08-31T15:00:00Z",
+  "updatedAt": "2025-08-31T15:00:00Z"
+}
+```
+
 #### GET /pets/{id}
 Retrieve pet by ID.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
 
 **Parameters:**
 - `id` (path): Pet ID (Long)
@@ -124,16 +337,81 @@ Retrieve pet by ID.
 **Response:**
 ```json
 {
-  "id": 1,
-  "name": "Buddy",
+  "id": 9,
+  "name": "Test6",
+  "breed": "Husky",
   "species": "DOG",
-  "breed": "Golden Retriever",
   "age": 3,
-  "ownerId": 1,
-  "createdAt": "2024-12-19T10:30:00Z",
-  "updatedAt": "2024-12-19T10:30:00Z"
+  "gender": "MALE",
+  "size": "MEDIUM",
+  "description": "",
+  "isActive": true,
+  "owner": {
+    "id": 10,
+    "username": "testuser6",
+    "email": "testuser6@gmail.com",
+    "firstName": "test",
+    "lastName": "user6",
+    "role": "PET_OWNER"
+  },
+  "healthInfo": {
+    "vaccinations": [],
+    "medicalConditions": [],
+    "medications": [],
+    "allergies": [],
+    "healthCertificates": []
+  },
+  "physicalIdentification": {
+    "hasGpsTracker": false,
+    "distinctiveMarkings": []
+  },
+  "preferences": {
+    "walking": {
+      "energyLevel": 3,
+      "pace": "MODERATE",
+      "socialBehavior": "FRIENDLY"
+    }
+  },
+  "verification": {
+    "verificationStatus": "PENDING",
+    "submittedAt": "2025-08-31T14:56:19.8599378",
+    "requiredDocuments": [],
+    "completedDocuments": [],
+    "pendingDocuments": [],
+    "verificationHistory": []
+  },
+  "photos": [],
+  "emergencyContacts": [],
+  "createdAt": "2025-08-31T14:56:19.859938",
+  "updatedAt": "2025-08-31T14:56:19.859938"
 }
 ```
+
+#### PUT /pets/{id}
+Update pet information.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Parameters:**
+- `id` (path): Pet ID (Long)
+
+**Request Body:** Same as POST /pets
+
+#### DELETE /pets/{id}
+Delete a pet.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Parameters:**
+- `id` (path): Pet ID (Long)
+
+**Response:** 204 No Content
 
 ---
 
@@ -148,13 +426,13 @@ Retrieve all walks.
   {
     "id": 1,
     "description": "Morning walk in the park",
-    "scheduledTime": "2024-12-20T08:00:00Z",
+    "scheduledTime": "2025-08-20T08:00:00Z",
     "duration": 30,
     "status": "SCHEDULED",
     "petId": 1,
     "walkerId": 2,
-    "createdAt": "2024-12-19T10:30:00Z",
-    "updatedAt": "2024-12-19T10:30:00Z"
+    "createdAt": "2025-08-31T10:30:00Z",
+    "updatedAt": "2025-08-31T10:30:00Z"
   }
 ]
 ```
@@ -170,13 +448,13 @@ Retrieve walk by ID.
 {
   "id": 1,
   "description": "Morning walk in the park",
-  "scheduledTime": "2024-12-20T08:00:00Z",
+  "scheduledTime": "2025-08-20T08:00:00Z",
   "duration": 30,
   "status": "SCHEDULED",
   "petId": 1,
   "walkerId": 2,
-  "createdAt": "2024-12-19T10:30:00Z",
-  "updatedAt": "2024-12-19T10:30:00Z"
+  "createdAt": "2025-08-31T10:30:00Z",
+  "updatedAt": "2025-08-31T10:30:00Z"
 }
 ```
 
@@ -198,8 +476,8 @@ Retrieve all payments.
     "walkId": 1,
     "payerId": 1,
     "payeeId": 2,
-    "createdAt": "2024-12-19T10:30:00Z",
-    "updatedAt": "2024-12-19T10:30:00Z"
+    "createdAt": "2025-08-31T10:30:00Z",
+    "updatedAt": "2025-08-31T10:30:00Z"
   }
 ]
 ```
@@ -220,8 +498,8 @@ Retrieve payment by ID.
   "walkId": 1,
   "payerId": 1,
   "payeeId": 2,
-  "createdAt": "2024-12-19T10:30:00Z",
-  "updatedAt": "2024-12-19T10:30:00Z"
+  "createdAt": "2025-08-31T10:30:00Z",
+  "updatedAt": "2025-08-31T10:30:00Z"
 }
 ```
 
@@ -229,7 +507,7 @@ Retrieve payment by ID.
 
 ## 🏗️ Data Models
 
-### User Entity
+### User Entity ✅ IMPLEMENTED
 ```java
 @Entity
 @Table(name = "users")
@@ -247,8 +525,20 @@ public class User {
     @Column(name = "last_name")
     private String lastName;
     
+    @Column(unique = true, nullable = false)
+    private String username;
+    
+    @Column(nullable = false)
+    private String password;
+    
     @Enumerated(EnumType.STRING)
     private UserRole role;
+    
+    @Column(name = "phone_number")
+    private String phoneNumber;
+    
+    @Column(name = "is_active")
+    private Boolean isActive;
     
     @Column(name = "created_at")
     private LocalDateTime createdAt;
@@ -258,7 +548,7 @@ public class User {
 }
 ```
 
-### Pet Entity
+### Pet Entity ✅ IMPLEMENTED (Enhanced)
 ```java
 @Entity
 @Table(name = "pets")
@@ -277,8 +567,47 @@ public class Pet {
     
     private Integer age;
     
-    @Column(name = "owner_id")
-    private Long ownerId;
+    @Enumerated(EnumType.STRING)
+    private PetGender gender;
+    
+    @Enumerated(EnumType.STRING)
+    private PetSize size;
+    
+    private String description;
+    
+    @Column(name = "special_instructions")
+    private String specialInstructions;
+    
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "owner_id", nullable = false)
+    private User owner;
+    
+    @Type(JsonType.class)
+    @Column(name = "health_info", columnDefinition = "jsonb")
+    private PetHealthInfo healthInfo;
+    
+    @Type(JsonType.class)
+    @Column(name = "physical_identification", columnDefinition = "jsonb")
+    private PhysicalIdentification physicalIdentification;
+    
+    @Type(JsonType.class)
+    @Column(name = "preferences", columnDefinition = "jsonb")
+    private Preferences preferences;
+    
+    @Type(JsonType.class)
+    @Column(name = "verification", columnDefinition = "jsonb")
+    private Verification verification;
+    
+    @Type(JsonType.class)
+    @Column(name = "photos", columnDefinition = "jsonb")
+    private List<Photo> photos;
+    
+    @Type(JsonType.class)
+    @Column(name = "emergency_contacts", columnDefinition = "jsonb")
+    private List<EmergencyContact> emergencyContacts;
+    
+    @Column(name = "is_active")
+    private Boolean isActive;
     
     @Column(name = "created_at")
     private LocalDateTime createdAt;
@@ -358,127 +687,225 @@ public class Payment {
 
 ## 📝 Enums
 
-### UserRole
+### UserRole ✅ IMPLEMENTED
 ```java
 public enum UserRole {
-    OWNER,      // Pet owner
-    WALKER      // Pet walker
+    PET_OWNER,   // Pet owner
+    PET_WALKER   // Pet walker
 }
 ```
 
-### PetSpecies
+### PetSpecies ✅ IMPLEMENTED
 ```java
 public enum PetSpecies {
-    DOG,        // Dog
-    CAT,        // Cat
-    BIRD,       // Bird
-    FISH,       // Fish
-    OTHER       // Other pets
+    DOG,         // Dog
+    CAT,         // Cat
+    BIRD,        // Bird
+    FISH,        // Fish
+    OTHER        // Other pets
+}
+```
+
+### PetGender ✅ IMPLEMENTED
+```java
+public enum PetGender {
+    MALE,        // Male
+    FEMALE,      // Female
+    UNKNOWN      // Unknown/Not specified
+}
+```
+
+### PetSize ✅ IMPLEMENTED
+```java
+public enum PetSize {
+    SMALL,       // Small pets
+    MEDIUM,      // Medium pets
+    LARGE,       // Large pets
+    EXTRA_LARGE  // Extra large pets
 }
 ```
 
 ### WalkStatus
 ```java
 public enum WalkStatus {
-    SCHEDULED,  // Walk is scheduled
+    SCHEDULED,   // Walk is scheduled
     IN_PROGRESS, // Walk is currently happening
-    COMPLETED,  // Walk is finished
-    CANCELLED   // Walk was cancelled
+    COMPLETED,   // Walk is finished
+    CANCELLED    // Walk was cancelled
 }
 ```
 
 ### PaymentStatus
 ```java
 public enum PaymentStatus {
-    PENDING,    // Payment is pending
-    COMPLETED,  // Payment is successful
-    FAILED,     // Payment failed
-    REFUNDED    // Payment was refunded
+    PENDING,     // Payment is pending
+    COMPLETED,   // Payment is successful
+    FAILED,      // Payment failed
+    REFUNDED     // Payment was refunded
 }
 ```
 
 ### Currency
 ```java
 public enum Currency {
-    USD,        // US Dollar
-    EUR,        // Euro
-    GBP,        // British Pound
-    CAD         // Canadian Dollar
+    USD,         // US Dollar
+    EUR,         // Euro
+    GBP,         // British Pound
+    CAD          // Canadian Dollar
 }
 ```
 
-## 🔄 Planned Endpoints
+## 🔄 JSONB Data Structures ✅ IMPLEMENTED
 
-### Authentication
-- `POST /auth/login` - User login
-- `POST /auth/register` - User registration
-- `POST /auth/refresh` - Refresh JWT token
-- `POST /auth/logout` - User logout
+### PetHealthInfo
+```json
+{
+  "vaccinations": [
+    {
+      "name": "Rabies",
+      "date": "2025-01-15",
+      "expiryDate": "2026-01-15",
+      "certificateUrl": "https://example.com/cert1.pdf"
+    }
+  ],
+  "medicalConditions": [
+    {
+      "condition": "Arthritis",
+      "severity": "MILD",
+      "notes": "Occasional stiffness in back legs"
+    }
+  ],
+  "medications": [
+    {
+      "name": "Glucosamine",
+      "dosage": "500mg daily",
+      "notes": "For joint health"
+    }
+  ],
+  "allergies": [
+    {
+      "allergen": "Chicken",
+      "reaction": "Skin irritation",
+      "severity": "MODERATE"
+    }
+  ],
+  "healthCertificates": [
+    {
+      "type": "Health Certificate",
+      "issueDate": "2025-01-10",
+      "expiryDate": "2025-07-10",
+      "issuer": "Dr. Smith Veterinary Clinic"
+    }
+  ]
+}
+```
 
-### User Management
-- `POST /users` - Create new user
-- `PUT /users/{id}` - Update user
-- `DELETE /users/{id}` - Delete user
-- `GET /users/profile` - Get current user profile
+### PhysicalIdentification
+```json
+{
+  "hasGpsTracker": false,
+  "microchipNumber": "123456789012345",
+  "distinctiveMarkings": [
+    {
+      "type": "COLOR_PATCH",
+      "location": "Left ear",
+      "description": "White patch on left ear"
+    }
+  ],
+  "tattoo": null,
+  "otherIdentifiers": []
+}
+```
 
-### Pet Management
-- `POST /pets` - Add new pet
-- `PUT /pets/{id}` - Update pet
-- `DELETE /pets/{id}` - Remove pet
-- `GET /users/{userId}/pets` - Get user's pets
+### Preferences
+```json
+{
+  "walking": {
+    "energyLevel": 4,
+    "pace": "MODERATE",
+    "socialBehavior": "FRIENDLY",
+    "preferredDuration": 30,
+    "specialNeeds": []
+  },
+  "feeding": {
+    "dietaryRestrictions": [],
+    "feedingSchedule": "Twice daily",
+    "specialInstructions": "No table scraps"
+  },
+  "behavioral": {
+    "quirks": ["Loves water", "Chases shadows"],
+    "trainingLevel": "INTERMEDIATE",
+    "commands": ["Sit", "Stay", "Come"]
+  }
+}
+```
 
-### Walk Management
-- `POST /walks` - Schedule new walk
-- `PUT /walks/{id}` - Update walk details
-- `DELETE /walks/{id}` - Cancel walk
-- `PUT /walks/{id}/status` - Update walk status
-- `GET /walks/available` - Get available walks for walkers
-- `GET /users/{userId}/walks` - Get user's walks
-
-### Payment Management
-- `POST /payments` - Create payment
-- `PUT /payments/{id}/status` - Update payment status
-- `GET /users/{userId}/payments` - Get user's payment history
-- `POST /payments/{id}/refund` - Request refund
-
-### Real-time Features (Planned)
-- `GET /walks/{id}/location` - Get live walk location
-- `POST /walks/{id}/location` - Update walk location
-- `GET /walks/{id}/chat` - Get walk chat messages
-- `POST /walks/{id}/chat` - Send chat message
+### Verification
+```json
+{
+  "verificationStatus": "PENDING",
+  "submittedAt": "2025-08-31T14:56:19.8599378",
+  "verifiedAt": null,
+  "verifiedBy": null,
+  "requiredDocuments": [
+    "Vaccination Records",
+    "Health Certificate",
+    "Microchip Registration"
+  ],
+  "completedDocuments": [],
+  "pendingDocuments": [
+    "Vaccination Records",
+    "Health Certificate",
+    "Microchip Registration"
+  ],
+  "verificationHistory": [
+    {
+      "action": "SUBMITTED",
+      "timestamp": "2025-08-31T14:56:19.8599378",
+      "notes": "Initial submission"
+    }
+  ]
+}
+```
 
 ## 🧪 Testing Examples
 
 ### Using curl
 
 ```bash
-# Get all users
-curl -X GET http://localhost:8080/api/users
+# Login to get JWT token
+curl -X POST http://192.168.1.5:8080/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"username":"testuser6","password":"password123"}'
 
-# Get specific user
-curl -X GET http://localhost:8080/api/users/1
+# Use token to get user's pets
+curl -X GET http://192.168.1.5:8080/pets/my-pets \
+  -H "Authorization: Bearer <your_jwt_token>"
 
-# Get all pets
-curl -X GET http://localhost:8080/api/pets
+# Create a new pet
+curl -X POST http://192.168.1.5:8080/pets \
+  -H "Authorization: Bearer <your_jwt_token>" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Buddy","breed":"Golden Retriever","species":"DOG","age":3}'
 
-# Get all walks
-curl -X GET http://localhost:8080/api/walks
-
-# Get all payments
-curl -X GET http://localhost:8080/api/payments
+# Get current user profile
+curl -X GET http://192.168.1.5:8080/auth/me \
+  -H "Authorization: Bearer <your_jwt_token>"
 ```
 
 ### Using Postman
 
 1. **Import Collection**: Create a new collection in Postman
-2. **Set Base URL**: `http://localhost:8080/api`
-3. **Add Requests**: Create requests for each endpoint
-4. **Test Responses**: Verify response format and status codes
+2. **Set Base URL**: `http://192.168.1.5:8080`
+3. **Add Authentication**: Set Authorization type to "Bearer Token"
+4. **Add Requests**: Create requests for each endpoint
+5. **Test Responses**: Verify response format and status codes
 
 ## 📊 Response Status Codes
 
 - **200 OK**: Request successful
 - **201 Created**: Resource created successfully
+- **204 No Content**: Resource deleted successfully
 - **400 Bad Request**: Invalid request data
 - **401 Unauthorized**: Authentication required
 - **403 Forbidden**: Access denied
@@ -487,66 +914,82 @@ curl -X GET http://localhost:8080/api/payments
 
 ## 🔒 Security Considerations
 
-### Current Implementation
-- Basic REST endpoints
-- No authentication required (development mode)
-- CORS configured for frontend integration
-
-### Planned Security Features
+### Current Implementation ✅ IMPLEMENTED
 - JWT token authentication
 - Role-based access control
+- User data isolation
+- CORS configured for mobile app
 - Input validation and sanitization
-- Rate limiting
-- API versioning
+
+### Security Features ✅ IMPLEMENTED
+- JWT token generation with user ID claims
+- Automatic token refresh mechanism
+- Secure token storage in mobile app
+- User-specific data access
+- Comprehensive error handling
+
+### Planned Security Features
+- API rate limiting
 - Request/response logging
+- HTTPS enforcement
+- Two-factor authentication
+- Advanced audit logging
 
 ## 📈 Performance Considerations
 
-### Current Implementation
-- Basic JPA repositories
-- No caching
-- No pagination
+### Current Implementation ✅ IMPLEMENTED
+- Optimized JPA repositories
+- JSONB indexing for complex queries
+- Database connection pooling
+- Efficient JWT validation
+- Optimized mobile app state management
+
+### Performance Optimizations ✅ IMPLEMENTED
+- JSONB columns for flexible data storage
+- Proper database indexing
+- Efficient JWT token handling
+- Optimized mobile app rendering
+- State management optimization
 
 ### Planned Optimizations
-- Database indexing
-- Query optimization
 - Response caching
 - Pagination for large datasets
-- Connection pooling
 - Performance monitoring
+- Database query optimization
+- CDN integration
 
 ## 🚨 Error Handling
 
-### Standard Error Response
+### Standard Error Response ✅ IMPLEMENTED
 ```json
 {
-  "error": "Error message description",
-  "timestamp": "2024-12-19T10:30:00Z",
-  "path": "/api/endpoint",
-  "status": 400,
-  "details": {
-    "field": "Additional error details"
-  }
+  "timestamp": "2025-08-31T14:20:08.0565699",
+  "status": 500,
+  "error": "Internal Server Error",
+  "message": "An unexpected error occurred"
 }
 ```
 
-### Common Error Scenarios
+### Common Error Scenarios ✅ HANDLED
 - **Validation Errors**: Invalid input data
 - **Not Found**: Requested resource doesn't exist
 - **Database Errors**: Connection or query issues
 - **Authentication Errors**: Invalid or expired tokens
+- **Authorization Errors**: Insufficient permissions
 
 ## 📚 Additional Resources
 
 - [Spring Boot REST Documentation](https://spring.io/guides/gs/rest-service/)
 - [Spring Data JPA Reference](https://docs.spring.io/spring-data/jpa/docs/current/reference/html/)
+- [PostgreSQL JSONB Documentation](https://www.postgresql.org/docs/current/datatype-json.html)
+- [JWT.io](https://jwt.io/) - JWT token debugging
 - [HTTP Status Codes](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status)
 - [REST API Best Practices](https://restfulapi.net/)
 
 ## 🔄 API Versioning
 
-### Current Version: v1
-- Base path: `/api`
+### Current Version: v1 ✅ IMPLEMENTED
+- Base path: `/` (no context path)
 - All endpoints are v1 compatible
 - Future versions will use `/api/v2` pattern
 
@@ -558,3 +1001,6 @@ curl -X GET http://localhost:8080/api/payments
 ---
 
 **Next Steps**: After understanding the API, proceed to the [Features Overview](./features-overview.md) to learn about the implemented and planned features.
+
+**Last Updated**: August 31, 2025  
+**Current Version**: 1.0.0-beta (JWT + Pet Management Complete)

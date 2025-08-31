@@ -9,7 +9,7 @@ export interface ApiConfig {
 
 // Development configuration
 const devConfig: ApiConfig = {
-  baseUrl: 'http://192.168.1.5:8080/api', // Update this when your IP changes
+  baseUrl: 'http://192.168.1.5:8080', // Removed /api since backend no longer has context path
   timeout: 10000,
   retryAttempts: 3,
 };
