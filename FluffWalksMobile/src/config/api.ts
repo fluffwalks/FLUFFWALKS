@@ -6,10 +6,10 @@ export interface ApiConfig {
   timeout: number;
   retryAttempts: number;
 }
-
+  
 // Development configuration
 const devConfig: ApiConfig = {
-  baseUrl: 'http://192.168.1.5:8080', // Removed /api since backend no longer has context path
+  baseUrl: 'http://192.168.1.7:8080', // Removed /api since backend no longer has context path
   timeout: 10000,
   retryAttempts: 3,
 };

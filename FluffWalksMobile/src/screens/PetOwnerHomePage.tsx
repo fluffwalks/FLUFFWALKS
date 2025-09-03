@@ -11,9 +11,11 @@ import {
   Alert,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { StackNavigationProp } from '@react-navigation/stack';
 import { Ionicons } from '@expo/vector-icons';
 import apiService from '../services/api';
 import roleStorage from '../utils/roleStorage';
+import { RootStackParamList } from '../navigation/AppNavigator';
 
 const { width, height } = Dimensions.get('window');
 
@@ -32,8 +34,10 @@ const colors = {
   error: '#EF4444',
 };
 
+type HomePageNavigationProp = StackNavigationProp<RootStackParamList, 'Main'>;
+
 const FluffWalksHomePage = () => {
-  const navigation = useNavigation();
+  const navigation = useNavigation<HomePageNavigationProp>();
   const [mounted, setMounted] = useState(false);
   const [currentTime, setCurrentTime] = useState(new Date());
   const [notifications, setNotifications] = useState(3);
@@ -213,9 +217,15 @@ const FluffWalksHomePage = () => {
                 )}
               </TouchableOpacity>
 
-              {/* User Avatar */}
-              <TouchableOpacity style={[styles.userAvatar, { backgroundColor: colors.secondaryAccent }]}>
+              {/* User Avatar - Profile Button */}
+              <TouchableOpacity 
+                style={[styles.userAvatar, { backgroundColor: colors.secondaryAccent }]}
+                onPress={() => navigation.navigate('Profile')}
+              >
                 <Text style={styles.userAvatarText}>{user.avatar}</Text>
+                <View style={styles.profileIconOverlay}>
+                  <Ionicons name="person" size={12} color={colors.white} />
+                </View>
               </TouchableOpacity>
 
               {/* Menu */}
@@ -466,11 +476,25 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 16,
+    position: 'relative',
   },
   userAvatarText: {
     color: 'white',
     fontSize: 18,
     fontWeight: 'bold',
+  },
+  profileIconOverlay: {
+    position: 'absolute',
+    bottom: -2,
+    right: -2,
+    backgroundColor: colors.primaryAccent,
+    borderRadius: 10,
+    width: 20,
+    height: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: colors.white,
   },
   menuButton: {
     padding: 8,
