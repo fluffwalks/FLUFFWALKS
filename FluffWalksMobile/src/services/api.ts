@@ -18,6 +18,65 @@ export interface UserInfo {
   isEmailVerified: boolean;
 }
 
+export interface UserProfile {
+  firstName: string;
+  lastName: string;
+  email: string;
+  phoneNumber?: string;
+  address?: string;
+  gender: string;
+  adminApprovalStatus: string;
+  verificationStatus?: string;
+  role: string;
+}
+
+export interface UserProfileUpdateRequest {
+  firstName: string;
+  lastName: string;
+  email: string;
+  phoneNumber?: string;
+  address?: string;
+  gender?: string;
+}
+
+export interface VerificationSubmissionRequest {
+  aadharNumber: string;
+  documentPath?: string;
+}
+
+export interface VerificationStatusResponse {
+  verificationStatus: string;
+  aadharNumber?: string;
+  submittedAt?: string;
+  approvedAt?: string;
+  canSubmit: boolean;
+}
+
+export interface VerificationSubmissionResponse {
+  message: string;
+  success: boolean;
+}
+
+export interface PasswordChangeEmailRequest {
+  email: string;
+}
+
+export interface OtpVerificationRequest {
+  email: string;
+  otp: string;
+}
+
+export interface PasswordChangeRequest {
+  email: string;
+  otp: string;
+  newPassword: string;
+}
+
+export interface PasswordChangeResponse {
+  message: string;
+  success: boolean;
+}
+
 export interface AuthResponse {
   accessToken: string;
   refreshToken: string;
@@ -390,6 +449,49 @@ class ApiService {
     return null;
   }
 
+  async getUserProfile(): Promise<UserProfile> {
+    return this.makeRequest<UserProfile>('/users/profile');
+  }
+
+  async updateUserProfile(profileData: UserProfileUpdateRequest): Promise<UserProfile> {
+    return this.makeRequest<UserProfile>('/users/profile', {
+      method: 'PUT',
+      body: JSON.stringify(profileData),
+    });
+  }
+
+  async getVerificationStatus(): Promise<VerificationStatusResponse> {
+    return this.makeRequest<VerificationStatusResponse>('/users/verification/status');
+  }
+
+  async submitVerification(verificationData: VerificationSubmissionRequest): Promise<VerificationSubmissionResponse> {
+    return this.makeRequest<VerificationSubmissionResponse>('/users/verification/submit', {
+      method: 'POST',
+      body: JSON.stringify(verificationData),
+    });
+  }
+
+  async initiatePasswordChange(emailData: PasswordChangeEmailRequest): Promise<PasswordChangeResponse> {
+    return this.makeRequest<PasswordChangeResponse>('/users/password/initiate', {
+      method: 'POST',
+      body: JSON.stringify(emailData),
+    });
+  }
+
+  async verifyOtpForPasswordChange(otpData: OtpVerificationRequest): Promise<PasswordChangeResponse> {
+    return this.makeRequest<PasswordChangeResponse>('/users/password/verify-otp', {
+      method: 'POST',
+      body: JSON.stringify(otpData),
+    });
+  }
+
+  async changePassword(passwordData: PasswordChangeRequest): Promise<PasswordChangeResponse> {
+    return this.makeRequest<PasswordChangeResponse>('/users/password/change', {
+      method: 'POST',
+      body: JSON.stringify(passwordData),
+    });
+  }
+
   async isAuthenticated(): Promise<boolean> {
     return this.accessToken !== null;
   }
@@ -457,3 +559,6 @@ class ApiService {
 
 export const apiService = new ApiService();
 export default apiService;
+
+
+

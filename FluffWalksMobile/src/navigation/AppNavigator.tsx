@@ -9,6 +9,9 @@ import MainScreen from '../screens/MainScreen';
 import PetProfileScreen from '../screens/PetProfileScreen';
 import PetFormScreen from '../screens/PetFormScreen';
 import PetVerificationScreen from '../components/verification/PetVerificationScreen';
+import ProfileScreen from '../screens/ProfileScreen';
+import VerificationScreen from '../screens/VerificationScreen';
+import PasswordChangeScreen from '../screens/PasswordChangeScreen';
 
 // Import types
 import { UserRole } from '../utils/roleStorage';
@@ -17,12 +20,15 @@ import { UserRole } from '../utils/roleStorage';
 export type RootStackParamList = {
   Splash: undefined;
   RoleSelection: undefined;
-  Auth: { selectedRole: UserRole };
+  Auth: { selectedRole?: UserRole };
   Main: { selectedRole: UserRole };
   PetList: undefined;
   PetProfile: { pet: any };
   PetForm: { pet: any | null };
   PetVerification: { pet: any };
+  Profile: undefined;
+  Verification: undefined;
+  PasswordChange: undefined;
 };
 
 
@@ -77,6 +83,21 @@ const AppNavigator = ({ initialRoute, selectedRole, onRoleSelect }: AppNavigator
       <Stack.Screen 
         name="PetVerification" 
         component={PetVerificationScreen}
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen 
+        name="Profile" 
+        component={ProfileScreen}
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen 
+        name="Verification" 
+        component={VerificationScreen}
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen 
+        name="PasswordChange" 
+        component={PasswordChangeScreen}
         options={{ headerShown: false }}
       />
     </Stack.Navigator>

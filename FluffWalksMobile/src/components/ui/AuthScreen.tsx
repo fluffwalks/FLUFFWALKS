@@ -82,7 +82,7 @@ type AuthScreenRouteProp = RouteProp<RootStackParamList, 'Auth'>;
 const AuthScreen: React.FC = () => {
   const navigation = useNavigation<AuthScreenNavigationProp>();
   const route = useRoute<AuthScreenRouteProp>();
-  const { selectedRole } = route.params;
+  const { selectedRole } = route.params || {};
   const [isLogin, setIsLogin] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);

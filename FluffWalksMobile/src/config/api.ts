@@ -6,10 +6,10 @@ export interface ApiConfig {
   timeout: number;
   retryAttempts: number;
 }
-
+  
 // Development configuration
 const devConfig: ApiConfig = {
-  baseUrl: 'http://192.168.1.6:8080', // Update this IP when it changes
+  baseUrl: 'http://192.168.1.7:8080', // Removed /api since backend no longer has context path
   timeout: 10000,
   retryAttempts: 3,
 };
@@ -36,7 +36,7 @@ export const getCurrentIP = (): string => {
   // Mac/Linux: ifconfig | grep "inet " | grep -v 127.0.0.1
   
   // For now, return the current IP - update this when it changes
-  return '192.168.1.6';
+  return '192.168.1.7';
 };
 
 // Function to update development IP
