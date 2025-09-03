@@ -36,7 +36,7 @@ export const getCurrentIP = (): string => {
   // Mac/Linux: ifconfig | grep "inet " | grep -v 127.0.0.1
   
   // For now, return the current IP - update this when it changes
-  return '192.168.1.5';
+  return '192.168.1.7';
 };
 
 // Function to update development IP

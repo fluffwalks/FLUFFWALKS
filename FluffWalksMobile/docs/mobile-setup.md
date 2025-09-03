@@ -64,6 +64,19 @@ npm install react-native-reanimated
 
 # Install development dependencies
 npm install --save-dev @types/react @types/react-native
+
+# Photo capture and gallery
+npx expo install expo-camera expo-image-picker expo-media-library
+
+# Image processing
+npx expo install expo-image-manipulator
+
+# Cloudinary SDK
+npm install cloudinary-react-native
+
+# UI enhancements
+npm install react-native-image-crop-picker
+npm install react-native-fast-image
 ```
 
 ### 4. Environment Setup

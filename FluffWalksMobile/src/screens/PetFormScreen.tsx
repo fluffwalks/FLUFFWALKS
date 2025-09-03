@@ -10,12 +10,22 @@ import {
 } from 'react-native';
 import { 
   ArrowLeft, 
-  Camera, 
   Check,
   ChevronRight,
   ChevronLeft
 } from 'lucide-react-native';
+import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import apiService, { CreatePetRequest } from '../services/api';
+import PhotoManager from '../components/photo/PhotoManager';
+import { PetPhoto } from '../types/photo';
+
+// Navigation types
+type RootStackParamList = {
+  PetForm: { pet?: any };
+};
+
+type PetFormScreenNavigationProp = any; // Simplified for now
+type PetFormScreenRouteProp = RouteProp<RootStackParamList, 'PetForm'>;
 
 // Color Palette
 const colors = {
@@ -36,8 +46,10 @@ const colors = {
 };
 
 // Pet Form Screen
-const PetFormScreen = ({ route, navigation }) => {
-  const { pet } = route.params;
+const PetFormScreen = () => {
+  const navigation = useNavigation<PetFormScreenNavigationProp>();
+  const route = useRoute<PetFormScreenRouteProp>();
+  const { pet } = route.params || {};
   const [formData, setFormData] = useState(
     pet || {
       id: Date.now().toString(),
@@ -47,6 +59,7 @@ const PetFormScreen = ({ route, navigation }) => {
       size: 'MEDIUM',
       gender: 'MALE',
       photos: [],
+      description: '',
       physicalIdentification: {
         microchipNumber: '',
         microchipCompany: '',
@@ -70,7 +83,6 @@ const PetFormScreen = ({ route, navigation }) => {
         emergencyVetPhone: ''
       },
       preferences: {
-        duration: 30,
         pace: 'MODERATE',
         energyLevel: 3,
         socialBehavior: 'FRIENDLY',
@@ -188,30 +200,13 @@ const PetFormScreen = ({ route, navigation }) => {
 
   const renderBasicInfo = () => (
     <View>
-      {/* Photo Upload */}
-      <TouchableOpacity
-        style={{
-          width: 120,
-          height: 120,
-          borderRadius: 60,
-          backgroundColor: colors.primaryLighter,
-          justifyContent: 'center',
-          alignItems: 'center',
-          alignSelf: 'center',
-          marginBottom: 24,
-          borderWidth: 2,
-          borderColor: colors.primary,
-          borderStyle: 'dashed'
-        }}
-      >
-        {formData.photos.length > 0 ? (
-          <View style={{ width: 116, height: 116, borderRadius: 58, backgroundColor: colors.primaryLighter, justifyContent: 'center', alignItems: 'center' }}>
-            <Check size={32} color={colors.primary} />
-          </View>
-        ) : (
-          <Camera size={32} color={colors.primary} />
-        )}
-      </TouchableOpacity>
+      {/* Photo Manager */}
+      <PhotoManager
+        photos={formData.photos}
+        onPhotosChange={(photos: PetPhoto[]) => setFormData({ ...formData, photos })}
+        maxPhotos={10}
+        allowEditing={true}
+      />
 
       <View style={{ marginBottom: 20 }}>
         <Text style={{ fontSize: 16, fontWeight: '500', color: colors.textPrimary, marginBottom: 8 }}>
@@ -251,6 +246,30 @@ const PetFormScreen = ({ route, navigation }) => {
             paddingVertical: 12,
             fontSize: 16,
             color: colors.textPrimary
+          }}
+        />
+      </View>
+
+      <View style={{ marginBottom: 20 }}>
+        <Text style={{ fontSize: 16, fontWeight: '500', color: colors.textPrimary, marginBottom: 8 }}>
+          Description (optional)
+        </Text>
+        <TextInput
+          value={formData.description}
+          onChangeText={(text) => setFormData({ ...formData, description: text })}
+          placeholder="Describe your pet's appearance, personality, etc."
+          multiline
+          numberOfLines={3}
+          style={{
+            backgroundColor: colors.cardBg,
+            borderWidth: 1,
+            borderColor: colors.primaryLighter,
+            borderRadius: 12,
+            paddingHorizontal: 16,
+            paddingVertical: 12,
+            fontSize: 16,
+            color: colors.textPrimary,
+            textAlignVertical: 'top'
           }}
         />
       </View>
@@ -313,7 +332,7 @@ const PetFormScreen = ({ route, navigation }) => {
           Gender
         </Text>
         <View style={{ flexDirection: 'row' }}>
-          {['MALE', 'FEMALE'].map(gender => (
+          {['MALE', 'FEMALE', 'UNKNOWN'].map(gender => (
             <TouchableOpacity
               key={gender}
               onPress={() => setFormData({ ...formData, gender })}
